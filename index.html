@@ -1,0 +1,1429 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Exam Room</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Concept: an exam hall answer booklet. Cool paper, navy ink, one alarm red reserved for the rules. */
+  :root {
+    --bg: #F2F4F8; --surface: #FFFFFF; --ink: #13203A; --muted: #566277; --line: #D3DAE5;
+    --accent: #1D4ED8; --accent-ink: #FFFFFF; --soft: #E6ECFA;
+    --warn: #B42318; --warn-soft: #FDECEA; --ok: #157347; --ok-soft: #E4F4EB;
+    --font-display: "Archivo", system-ui, sans-serif;
+    --font-body: "Source Sans 3", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0E1420; --surface: #161E2E; --ink: #E8EDF7; --muted: #9AA6BA; --line: #2A3549;
+      --accent: #7FA2FF; --accent-ink: #0E1420; --soft: #1D2A47;
+      --warn: #FF8A80; --warn-soft: #3A1B1B; --ok: #5BD08F; --ok-soft: #14301F;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E1420; --surface: #161E2E; --ink: #E8EDF7; --muted: #9AA6BA; --line: #2A3549;
+    --accent: #7FA2FF; --accent-ink: #0E1420; --soft: #1D2A47;
+    --warn: #FF8A80; --warn-soft: #3A1B1B; --ok: #5BD08F; --ok-soft: #14301F;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  .vbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; background: var(--bg); }
+  .vb { font: inherit; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 8px 12px; cursor: pointer; min-height: 40px; }
+  .vopt { font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .opt.vopt-on { grid-template-columns: 34px 1fr auto; }
+  .spk { font-size: 18px; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); line-height: 1.4; }
+  .spkb { font: inherit; font-size: 13px; margin-left: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 20; }
+  .page { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 56px; }
+  .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
+  h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(1.7rem, 6vw, 2.4rem); font-weight: 800; }
+  h2 { font-size: 1.25rem; font-weight: 800; }
+  p { margin: 0; }
+  .eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+  .fact { font-family: var(--font-mono); font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--bg); }
+  .rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .rules li { padding-left: 14px; border-left: 3px solid var(--warn); }
+  .rules li.plain { border-left-color: var(--line); }
+  label { font-weight: 600; font-size: 15px; }
+  input[type="text"], textarea { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  input[type="number"], select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 46px; }
+  input[type="number"] { width: 96px; }
+  .knobs { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .knobs .kr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  textarea { min-height: 170px; resize: vertical; }
+  textarea.big { min-height: 300px; font-family: var(--font-mono); font-size: 14px; }
+  input.formula { font-family: var(--font-mono); font-size: 16px; }
+  input[type="text"]:focus-visible, textarea:focus-visible, .btn:focus-visible, .opt:focus-visible, .pn:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .btn { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 12px 16px; cursor: pointer; min-height: 46px; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.danger { background: var(--warn); color: #fff; border-color: var(--warn); }
+  .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .row > .grow { flex: 1 1 140px; }
+  .topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); padding-block: 8px; display: grid; gap: 8px; }
+  .topline { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .timer { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .timer.low { color: var(--warn); }
+  .count { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .strictline { font-size: 14px; color: var(--warn); font-weight: 600; }
+  .qtext { font-size: 1.15rem; font-weight: 600; user-select: none; -webkit-user-select: none; }
+  .opts { display: grid; gap: 10px; }
+  .opt { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; text-align: left; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; cursor: pointer; user-select: none; -webkit-user-select: none; min-height: 52px; }
+  .opt b { font-family: var(--font-mono); width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); }
+  .opt[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+  .opt[aria-pressed="true"] b { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .hint { font-size: 14px; color: var(--muted); }
+  .hint.bad { color: var(--warn); font-weight: 600; }
+  .palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
+  .pn { font-family: var(--font-mono); font-size: 13px; min-height: 40px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px; cursor: pointer; }
+  .pn.done { background: var(--soft); border-color: var(--accent); }
+  .pn.cur { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+  .big { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.6rem, 12vw, 4rem); line-height: 1; font-variant-numeric: tabular-nums; }
+  .chip { display: inline-block; font-family: var(--font-mono); font-size: 12px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+  .chip.bad { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+  .chip.half { background: var(--soft); color: var(--accent); border-color: var(--accent); }
+  .chip.na { background: var(--bg); color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--bg); }
+  .stat b { display: block; font-family: var(--font-mono); font-size: 1.15rem; font-weight: 500; }
+  .stat span { font-size: 13px; color: var(--muted); }
+  .code { font-family: var(--font-mono); font-size: 14px; word-break: break-all; padding: 10px; border: 1px dashed var(--ink); border-radius: 8px; background: var(--bg); user-select: all; max-height: 220px; overflow: auto; }
+  details.rv { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  details.rv summary { cursor: pointer; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+  details.rv .rvbody { padding: 0 12px 14px; display: grid; gap: 8px; }
+  .kv { font-size: 15px; }
+  .kv b { font-weight: 600; }
+  .err { border-color: var(--warn); }
+  .err li { color: var(--warn); }
+  .sheetwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table.grid { border-collapse: collapse; font-family: var(--font-mono); font-size: 14px; min-width: 100%; }
+  table.grid th, table.grid td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; white-space: nowrap; }
+  table.grid th { background: var(--bg); color: var(--muted); font-weight: 500; text-align: center; }
+  table.grid td.num { text-align: right; }
+  table.grid td.target { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--soft); min-width: 64px; }
+  .live { font-family: var(--font-mono); font-size: 15px; }
+  pre.guide { margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; white-space: pre; overflow-x: auto; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  @media (prefers-reduced-motion: no-preference) { .bar > i { transition: width 0.25s ease; } }
+</style>
+
+<div class="page">
+  <div class="wrap">
+
+    <section id="s-error" hidden>
+      <div class="card err">
+        <h2>This exam cannot start</h2>
+        <p>The exam data has problems. Fix these lines and publish again.</p>
+        <ul id="err-list"></ul>
+      </div>
+    </section>
+
+    <section id="s-home" hidden>
+      <div class="card">
+        <span class="eyebrow">Exam Room</span>
+        <h1>Take or make a strict exam</h1>
+        <p class="hint">Leaving the page ends the attempt. Everything is marked on your own device, and nothing is uploaded.</p>
+      </div>
+      <div class="card">
+        <h2>Take an exam</h2>
+        <label for="h-code">Exam code</label>
+        <textarea id="h-code" placeholder="Paste the code you were sent. It starts with EX1." spellcheck="false" autocomplete="off"></textarea>
+        <p class="hint" id="h-msg" hidden></p>
+        <button class="btn primary" id="h-load">Load exam</button>
+      </div>
+      <div class="card" id="h-shelfcard" hidden>
+        <h2>Study shelf</h2>
+        <p class="hint">Tap Start to sit an exam, or Open to read the notes. Read the notes first, then take the exam.</p>
+        <div id="h-shelf"></div>
+        <p class="hint" id="h-shelfmsg" hidden></p>
+      </div>
+      <div class="card" id="h-praccard" hidden>
+        <h2>Exercise Room</h2>
+        <p>Practise Python, Excel, Office practical windows, IT, Communication Studies, PR, Algebra and French. New questions every time. Works offline.</p>
+        <button class="btn primary" id="h-prac">Open Exercise Room</button>
+      </div>
+      <div class="card" id="h-libcard">
+        <h2>My exams</h2>
+        <p class="hint">Tap Start to sit one now. Tap Share to send the code to a friend.</p>
+        <div id="h-lib"></div>
+        <p class="hint" id="h-libmsg" hidden></p>
+      </div>
+      
+    </section>
+
+    <section id="s-note" hidden>
+      <div class="card">
+        <h2 id="n-title"></h2>
+        <div id="n-body" style="white-space:pre-wrap;line-height:1.6"></div>
+        <button class="btn" id="n-back" style="margin-top:14px">Back</button>
+      </div>
+    </section>
+
+    <section id="s-prac" hidden>
+      <div class="card">
+        <span class="eyebrow">Exercise Room</span>
+        <h2>Practice</h2>
+        <div id="p-menu"></div>
+        <div id="p-body"></div>
+      </div>
+    </section>
+
+    
+
+    <section id="s-intro" hidden>
+      <div class="card">
+        <span class="eyebrow" id="i-course"></span>
+        <h1 id="i-title"></h1>
+        <p id="i-sub" class="hint"></p>
+        <div class="facts" id="i-facts"></div>
+        <p id="i-intro"></p>
+      </div>
+      <div class="card">
+        <h2>Rules</h2>
+        <ul class="rules" id="i-rules"></ul>
+      </div>
+      <div class="card" id="i-hist-card" hidden>
+        <h2>Previous attempts</h2>
+        <div class="facts" id="i-hist"></div>
+      </div>
+      <div class="card">
+        <label for="i-name">Name or index number</label>
+        <input type="text" id="i-name" autocomplete="off" maxlength="40" placeholder="Printed on your result code">
+        <button class="btn primary" id="i-start" disabled>Start exam</button>
+        <button class="btn" id="i-home" hidden>Back</button>
+      </div>
+    </section>
+
+    <section id="s-exam" hidden>
+      <div class="topbar">
+        <div class="topline"><span class="timer" id="e-timer">00:00</span><span class="count" id="e-count"></span></div>
+        <div class="bar"><i id="e-bar"></i></div>
+        <p class="strictline" id="e-strict"></p>
+      </div>
+      <div class="card" id="e-card">
+        <span class="eyebrow" id="q-meta"></span>
+        <p class="qtext" id="q-text"></p>
+        <div id="q-body" style="display:grid;gap:12px"></div>
+        <div class="row">
+          <button class="btn grow" id="e-prev">Previous</button>
+          <button class="btn grow" id="e-next">Next</button>
+        </div>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Jump to a question</span>
+        <div class="palette" id="palette"></div>
+        <button class="btn danger" id="e-submit">Submit exam</button>
+      </div>
+    </section>
+
+    <section id="s-result" hidden>
+      <div class="card">
+        <span class="eyebrow" id="r-course"></span>
+        <h1 id="r-title"></h1>
+        <div class="score"><span class="big" id="r-score"></span><span class="big" id="r-pct" style="font-size:1.6rem"></span><span id="r-verdict" class="chip"></span></div>
+        <p id="r-reason" class="kv"></p>
+        <div id="r-grade" style="display:grid;gap:8px">
+          <div class="row" style="align-items:center;gap:14px"><span class="big" id="r-g"></span><span class="chip" id="r-gl"></span></div>
+          <p class="kv" id="r-gm"></p>
+        </div>
+        <div class="stats" id="r-stats"></div>
+      </div>
+      <div class="card">
+        <h2>Result code</h2>
+        <p class="hint">Send this to whoever set the exam. It carries your name, score and how you finished.</p>
+        <div class="code" id="r-code"></div>
+        <div class="row"><button class="btn" id="r-copy">Copy code</button><a class="btn primary" id="r-wa" target="_blank" rel="noopener" href="#" style="text-decoration:none;display:inline-flex;align-items:center">Send result on WhatsApp</a></div>
+        <p class="hint" id="r-copied" hidden>Copied.</p>
+      </div>
+      <div class="card" id="r-review-card">
+        <h2>Review</h2>
+        <div class="row">
+          <button class="btn grow" data-f="all">All</button>
+          <button class="btn grow" data-f="wrong">Not full marks</button>
+          <button class="btn grow" data-f="none">Not answered</button>
+        </div>
+        <div id="r-review" style="display:grid;gap:10px"></div>
+      </div>
+      <div class="card" id="r-again-card">
+        <p id="r-again-note"></p>
+        <button class="btn primary" id="r-again" hidden>Start a new attempt</button>
+        <button class="btn" id="r-home" hidden>Back</button>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script type="text/plain" id="exam-b64">__EXAM_B64__</script>
+<script>
+(function () {
+  'use strict';
+
+  /* ================= helpers ================= */
+  function $(id) { return document.getElementById(id); }
+  function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'exam'; }
+  function sget(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function sset(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function sdel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+  function mmss(sec) { sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
+  function fmtMarks(x) { return (Math.round(x * 2) / 2) % 1 === 0 ? String(Math.round(x)) : String(Math.round(x * 2) / 2); }
+  function show(name) {
+    ['s-error', 's-home', 's-prac', 's-note', 's-build', 's-intro', 's-exam', 's-result'].forEach(function (id) { var el = $(id); if (el) el.hidden = (id !== name); });
+    window.scrollTo(0, 0);
+  }
+  function rng(seed) { var a = seed >>> 0; return function () { a += 0x6D2B79F5; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function shuffle(arr, r) { for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; } return arr; }
+  function hash(s) { var x = 5381; for (var i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) >>> 0; return ('0000' + (x & 0xffff).toString(16)).slice(-4); }
+  function copyText(text, box, okEl) {
+    function ok() { okEl.hidden = false; }
+    function fallback() { var r = document.createRange(); r.selectNodeContents(box); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); ok(); }
+    try { navigator.clipboard.writeText(text).then(ok, fallback); } catch (e) { fallback(); }
+  }
+
+  /* ================= text matching for typed answers ================= */
+  function norm(s) {
+    var t = String(s).toLowerCase();
+    try { t = t.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (e) {}
+    t = t.replace(/['’]/g, '');
+    try { t = t.replace(/[^\p{L}\p{N}\s]/gu, ' '); } catch (e) { t = t.replace(/[^a-z0-9\s]/g, ' '); }
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  function stem(w) {
+    if (/^\d+$/.test(w)) return w;
+    if (w.length > 4) w = w.replace(/(ing|ed|es|s)$/, '');
+    if (w.length > 4) w = w.replace(/e$/, '');
+    return w;
+  }
+  function tokens(s) { return norm(s).split(' ').filter(Boolean).map(stem); }
+  function hasVariant(ans, variant) {
+    var vt = tokens(variant);
+    if (!vt.length) return false;
+    for (var i = 0; i + vt.length <= ans.length; i++) {
+      var ok = true;
+      for (var j = 0; j < vt.length; j++) { if (ans[i + j] !== vt[j]) { ok = false; break; } }
+      if (ok) return true;
+    }
+    return false;
+  }
+  /* Full marks when `need` concepts appear. About half the concepts earns half marks. */
+  function gradeTyped(q, text) {
+    var ans = tokens(text || '');
+    var matched = q.concepts.map(function (vars) { return vars.some(function (v) { return hasVariant(ans, v); }); });
+    var n = matched.filter(Boolean).length;
+    var words = norm(text || '').split(' ').filter(Boolean).length;
+    var minw = q.words || 3, mark = 0;
+    if (words >= minw && n > 0) {
+      var frac = Math.min(n, q.need) / q.need;
+      mark = frac >= 1 ? 1 : Math.floor(frac * 2) / 2;
+    }
+    return { matched: matched, mark: mark, correct: mark === 1, words: words };
+  }
+
+  /* ================= mini spreadsheet engine ================= */
+  function XlErr(code) { this.code = code; }
+  function isErr(v) { return v instanceof XlErr; }
+  function colToNum(s) { var n = 0; for (var i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 64); return n; }
+  function numToCol(n) { var s = ''; while (n > 0) { var r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; }
+  function parseRef(s) { var m = /^\$?([A-Za-z]{1,3})\$?(\d{1,4})$/.exec(s); return m ? { c: colToNum(m[1].toUpperCase()), r: parseInt(m[2], 10) } : null; }
+  function fmtNum(x) { if (!isFinite(x)) return '#NUM!'; return String(+x.toPrecision(12)); }
+  function fmtVal(v) {
+    if (isErr(v)) return v.code;
+    if (v === null || v === undefined) return '';
+    if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+    if (typeof v === 'number') return fmtNum(v);
+    return String(v);
+  }
+  function toNum(v) {
+    if (isErr(v)) throw v;
+    if (v === null || v === undefined) return 0;
+    if (typeof v === 'number') return v;
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    var s = String(v).trim();
+    if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return parseFloat(s);
+    throw new XlErr('#VALUE!');
+  }
+  function toStr(v) { if (isErr(v)) throw v; return fmtVal(v); }
+  function toBool(v) {
+    if (isErr(v)) throw v;
+    if (typeof v === 'boolean') return v;
+    if (typeof v === 'number') return v !== 0;
+    if (v === null || v === undefined) return false;
+    var s = String(v).trim().toUpperCase();
+    if (s === 'TRUE') return true; if (s === 'FALSE') return false;
+    throw new XlErr('#VALUE!');
+  }
+  function rank(v) { return typeof v === 'number' ? 1 : (typeof v === 'string' ? 2 : 3); }
+  function compare(a, b) {
+    if (isErr(a)) throw a; if (isErr(b)) throw b;
+    if (a === null || a === undefined) a = (typeof b === 'string') ? '' : (typeof b === 'boolean' ? false : 0);
+    if (b === null || b === undefined) b = (typeof a === 'string') ? '' : (typeof a === 'boolean' ? false : 0);
+    if (rank(a) !== rank(b)) return rank(a) < rank(b) ? -1 : 1;
+    if (typeof a === 'string') { a = a.toLowerCase(); b = b.toLowerCase(); }
+    return a < b ? -1 : (a > b ? 1 : 0);
+  }
+
+  function tokenize(src) {
+    var t = [], i = 0, n = src.length, m;
+    while (i < n) {
+      var c = src.charAt(i);
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === '"') {
+        var j = i + 1, s = '';
+        while (j < n) { if (src.charAt(j) === '"') { if (src.charAt(j + 1) === '"') { s += '"'; j += 2; continue; } break; } s += src.charAt(j++); }
+        if (j >= n) throw new XlErr('#VALUE!');
+        t.push({ k: 'str', v: s }); i = j + 1; continue;
+      }
+      var rest = src.slice(i);
+      if ((m = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(rest))) { t.push({ k: 'num', v: parseFloat(m[0]) }); i += m[0].length; continue; }
+      if ((m = /^[A-Za-z_$][A-Za-z0-9_.$]*/.exec(rest))) {
+        var id = m[0], after = rest.slice(id.length).replace(/^\s+/, '');
+        if (after.charAt(0) === '(') t.push({ k: 'fn', v: id.toUpperCase() });
+        else if (/^\$?[A-Za-z]{1,3}\$?\d+$/.test(id)) t.push({ k: 'ref', v: id });
+        else if (/^(TRUE|FALSE)$/i.test(id)) t.push({ k: 'bool', v: id.toUpperCase() === 'TRUE' });
+        else throw new XlErr('#NAME?');
+        i += id.length; continue;
+      }
+      var two = src.substr(i, 2);
+      if (two === '<=' || two === '>=' || two === '<>') { t.push({ k: 'op', v: two }); i += 2; continue; }
+      if ('+-*/^&=<>(),;:%'.indexOf(c) >= 0) { t.push({ k: 'op', v: c }); i++; continue; }
+      throw new XlErr('#NAME?');
+    }
+    return t;
+  }
+  function parseFormula(src) {
+    var tk = tokenize(src), p = 0;
+    function peek() { return tk[p]; }
+    function isOp(v) { var x = tk[p]; return x && x.k === 'op' && x.v === v; }
+    function expect(v) { if (!isOp(v)) throw new XlErr('#NAME?'); p++; }
+    function cmp() {
+      var l = cat();
+      while (peek() && peek().k === 'op' && ['=', '<>', '<', '>', '<=', '>='].indexOf(peek().v) >= 0) { var op = tk[p++].v; l = { t: 'bin', op: op, l: l, r: cat() }; }
+      return l;
+    }
+    function cat() { var l = add(); while (isOp('&')) { p++; l = { t: 'bin', op: '&', l: l, r: add() }; } return l; }
+    function add() { var l = mul(); while (isOp('+') || isOp('-')) { var op = tk[p++].v; l = { t: 'bin', op: op, l: l, r: mul() }; } return l; }
+    function mul() { var l = pow(); while (isOp('*') || isOp('/')) { var op = tk[p++].v; l = { t: 'bin', op: op, l: l, r: pow() }; } return l; }
+    function pow() { var l = unary(); while (isOp('^')) { p++; l = { t: 'bin', op: '^', l: l, r: unary() }; } return l; }
+    function unary() { if (isOp('-')) { p++; return { t: 'neg', e: unary() }; } if (isOp('+')) { p++; return unary(); } return post(); }
+    function post() { var e = prim(); while (isOp('%')) { p++; e = { t: 'pct', e: e }; } return e; }
+    function prim() {
+      var x = tk[p];
+      if (!x) throw new XlErr('#NAME?');
+      if (x.k === 'num' || x.k === 'str' || x.k === 'bool') { p++; return { t: 'lit', v: x.v }; }
+      if (x.k === 'ref') {
+        p++; var a = parseRef(x.v);
+        if (isOp(':')) { p++; var y = tk[p++]; if (!y || y.k !== 'ref') throw new XlErr('#REF!'); var b = parseRef(y.v); return { t: 'range', c1: Math.min(a.c, b.c), r1: Math.min(a.r, b.r), c2: Math.max(a.c, b.c), r2: Math.max(a.r, b.r) }; }
+        return { t: 'cell', c: a.c, r: a.r };
+      }
+      if (x.k === 'fn') {
+        p++; expect('(');
+        var args = [];
+        if (isOp(')')) { p++; return { t: 'call', f: x.v, a: args }; }
+        for (;;) { args.push(cmp()); if (isOp(',') || isOp(';')) { p++; continue; } break; }
+        expect(')');
+        return { t: 'call', f: x.v, a: args };
+      }
+      if (isOp('(')) { p++; var e = cmp(); expect(')'); return e; }
+      throw new XlErr('#NAME?');
+    }
+    var ast = cmp();
+    if (p < tk.length) throw new XlErr('#NAME?');
+    return ast;
+  }
+
+  function wild(p) { return new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$', 'i'); }
+  function critFn(c) {
+    if (isErr(c)) throw c;
+    if (typeof c === 'number') return function (v) { return typeof v === 'number' && v === c; };
+    if (typeof c === 'boolean') return function (v) { return v === c; };
+    var s = (c === null || c === undefined) ? '' : String(c), m = /^(<=|>=|<>|<|>|=)?([\s\S]*)$/.exec(s), op = m[1] || '=', rest = m[2];
+    var num = (rest.trim() !== '' && !isNaN(Number(rest))) ? Number(rest) : null;
+    return function (v) {
+      if (op === '=' || op === '<>') {
+        var eq;
+        if (num !== null) eq = (typeof v === 'number' && v === num) || (typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v)) && Number(v) === num);
+        else if (rest === '') eq = (v === null || v === undefined || v === '');
+        else eq = (typeof v === 'string') && wild(rest).test(v);
+        return op === '=' ? eq : !eq;
+      }
+      if (num !== null) { if (typeof v !== 'number') return false; return op === '>' ? v > num : op === '<' ? v < num : op === '>=' ? v >= num : v <= num; }
+      if (typeof v !== 'string') return false;
+      var a = v.toLowerCase(), b = rest.toLowerCase();
+      return op === '>' ? a > b : op === '<' ? a < b : op === '>=' ? a >= b : a <= b;
+    };
+  }
+
+  function evalNode(n, ctx) {
+    switch (n.t) {
+      case 'lit': return n.v;
+      case 'cell': return ctx.cell(n.c, n.r);
+      case 'range': {
+        if ((n.c2 - n.c1 + 1) * (n.r2 - n.r1 + 1) > 5000) throw new XlErr('#REF!');
+        var rows = [];
+        for (var r = n.r1; r <= n.r2; r++) { var row = []; for (var c = n.c1; c <= n.c2; c++) row.push(ctx.cell(c, r)); rows.push(row); }
+        return { range: true, rows: rows };
+      }
+      case 'neg': return -toNum(sv(evalNode(n.e, ctx)));
+      case 'pct': return toNum(sv(evalNode(n.e, ctx))) / 100;
+      case 'bin': {
+        var a = sv(evalNode(n.l, ctx)), b = sv(evalNode(n.r, ctx));
+        switch (n.op) {
+          case '+': return toNum(a) + toNum(b);
+          case '-': return toNum(a) - toNum(b);
+          case '*': return toNum(a) * toNum(b);
+          case '/': { var d = toNum(b); if (d === 0) throw new XlErr('#DIV/0!'); return toNum(a) / d; }
+          case '^': { var pw = Math.pow(toNum(a), toNum(b)); if (!isFinite(pw)) throw new XlErr('#NUM!'); return pw; }
+          case '&': return toStr(a) + toStr(b);
+          case '=': return compare(a, b) === 0;
+          case '<>': return compare(a, b) !== 0;
+          case '<': return compare(a, b) < 0;
+          case '>': return compare(a, b) > 0;
+          case '<=': return compare(a, b) <= 0;
+          case '>=': return compare(a, b) >= 0;
+        }
+        throw new XlErr('#NAME?');
+      }
+      case 'call': {
+        var f = FN[n.f];
+        if (!f) throw new XlErr('#NAME?');
+        return f(n.a, ctx);
+      }
+    }
+    throw new XlErr('#NAME?');
+  }
+  function sv(v) { if (isErr(v)) throw v; if (v && v.range) throw new XlErr('#VALUE!'); return v; }
+  function ev(n, ctx) { return evalNode(n, ctx); }
+  function nums(args, ctx) {
+    var out = [];
+    args.forEach(function (a) {
+      var v = ev(a, ctx);
+      if (isErr(v)) throw v;
+      if (v && v.range) { v.rows.forEach(function (row) { row.forEach(function (x) { if (isErr(x)) throw x; if (typeof x === 'number') out.push(x); }); }); }
+      else if (a.t === 'cell') { if (typeof v === 'number') out.push(v); }
+      else out.push(toNum(v));
+    });
+    return out;
+  }
+  function flat(v) { if (v && v.range) { var o = []; v.rows.forEach(function (r) { r.forEach(function (x) { o.push(x); }); }); return o; } return [v]; }
+  function rangeArg(args, i, ctx) { var v = ev(args[i], ctx); if (!(v && v.range)) { if (isErr(v)) throw v; return { range: true, rows: [[v]] }; } return v; }
+  function needArgs(args, min, max) { if (args.length < min || args.length > max) throw new XlErr('#VALUE!'); }
+  function round(x, d, mode) {
+    var f = Math.pow(10, d), y = x * f;
+    y = mode === 'up' ? (y < 0 ? -Math.ceil(-y - 1e-9) : Math.ceil(y - 1e-9)) : mode === 'down' ? (y < 0 ? -Math.floor(-y + 1e-9) : Math.floor(y + 1e-9)) : (y < 0 ? -Math.round(-y + 1e-9) : Math.round(y + 1e-9));
+    return y / f;
+  }
+  var FN = {
+    SUM: function (a, c) { return nums(a, c).reduce(function (x, y) { return x + y; }, 0); },
+    PRODUCT: function (a, c) { var n = nums(a, c); return n.length ? n.reduce(function (x, y) { return x * y; }, 1) : 0; },
+    AVERAGE: function (a, c) { var n = nums(a, c); if (!n.length) throw new XlErr('#DIV/0!'); return n.reduce(function (x, y) { return x + y; }, 0) / n.length; },
+    MIN: function (a, c) { var n = nums(a, c); return n.length ? Math.min.apply(null, n) : 0; },
+    MAX: function (a, c) { var n = nums(a, c); return n.length ? Math.max.apply(null, n) : 0; },
+    MEDIAN: function (a, c) { var n = nums(a, c).sort(function (x, y) { return x - y; }); if (!n.length) throw new XlErr('#NUM!'); var m = Math.floor(n.length / 2); return n.length % 2 ? n[m] : (n[m - 1] + n[m]) / 2; },
+    COUNT: function (a, c) { return nums(a, c).length; },
+    COUNTA: function (a, c) { var k = 0; a.forEach(function (x) { flat(ev(x, c)).forEach(function (v) { if (v !== null && v !== undefined && v !== '') k++; }); }); return k; },
+    COUNTBLANK: function (a, c) { var k = 0; flat(rangeArg(a, 0, c)).forEach(function (v) { if (v === null || v === undefined || v === '') k++; }); return k; },
+    COUNTIF: function (a, c) { needArgs(a, 2, 2); var rg = rangeArg(a, 0, c), f = critFn(ev(a[1], c)), k = 0; flat(rg).forEach(function (v) { if (!isErr(v) && f(v)) k++; }); return k; },
+    SUMIF: function (a, c) {
+      needArgs(a, 2, 3); var rg = rangeArg(a, 0, c), f = critFn(ev(a[1], c)), sr = a.length > 2 ? rangeArg(a, 2, c) : rg, t = flat(rg), s = flat(sr), sum = 0;
+      t.forEach(function (v, i) { if (!isErr(v) && f(v) && typeof s[i] === 'number') sum += s[i]; }); return sum;
+    },
+    AVERAGEIF: function (a, c) {
+      needArgs(a, 2, 3); var rg = rangeArg(a, 0, c), f = critFn(ev(a[1], c)), sr = a.length > 2 ? rangeArg(a, 2, c) : rg, t = flat(rg), s = flat(sr), sum = 0, k = 0;
+      t.forEach(function (v, i) { if (!isErr(v) && f(v) && typeof s[i] === 'number') { sum += s[i]; k++; } }); if (!k) throw new XlErr('#DIV/0!'); return sum / k;
+    },
+    IF: function (a, c) {
+      needArgs(a, 2, 3); var cond = toBool(sv(ev(a[0], c)));
+      if (cond) return sv(ev(a[1], c));
+      return a.length > 2 ? sv(ev(a[2], c)) : false;
+    },
+    IFERROR: function (a, c) { needArgs(a, 2, 2); try { var v = ev(a[0], c); if (isErr(v)) throw v; return v; } catch (e) { if (e instanceof XlErr) return ev(a[1], c); throw e; } },
+    AND: function (a, c) { var r = true, any = false; a.forEach(function (x) { flat(ev(x, c)).forEach(function (v) { if (v === null || typeof v === 'string' && x.t !== 'lit') return; any = true; if (!toBool(v)) r = false; }); }); if (!any) throw new XlErr('#VALUE!'); return r; },
+    OR: function (a, c) { var r = false, any = false; a.forEach(function (x) { flat(ev(x, c)).forEach(function (v) { if (v === null || typeof v === 'string' && x.t !== 'lit') return; any = true; if (toBool(v)) r = true; }); }); if (!any) throw new XlErr('#VALUE!'); return r; },
+    NOT: function (a, c) { needArgs(a, 1, 1); return !toBool(sv(ev(a[0], c))); },
+    ROUND: function (a, c) { needArgs(a, 2, 2); return round(toNum(sv(ev(a[0], c))), toNum(sv(ev(a[1], c))), ''); },
+    ROUNDUP: function (a, c) { needArgs(a, 2, 2); return round(toNum(sv(ev(a[0], c))), toNum(sv(ev(a[1], c))), 'up'); },
+    ROUNDDOWN: function (a, c) { needArgs(a, 2, 2); return round(toNum(sv(ev(a[0], c))), toNum(sv(ev(a[1], c))), 'down'); },
+    ABS: function (a, c) { needArgs(a, 1, 1); return Math.abs(toNum(sv(ev(a[0], c)))); },
+    INT: function (a, c) { needArgs(a, 1, 1); return Math.floor(toNum(sv(ev(a[0], c)))); },
+    MOD: function (a, c) { needArgs(a, 2, 2); var x = toNum(sv(ev(a[0], c))), d = toNum(sv(ev(a[1], c))); if (d === 0) throw new XlErr('#DIV/0!'); return x - d * Math.floor(x / d); },
+    LEN: function (a, c) { needArgs(a, 1, 1); return toStr(sv(ev(a[0], c))).length; },
+    UPPER: function (a, c) { needArgs(a, 1, 1); return toStr(sv(ev(a[0], c))).toUpperCase(); },
+    LOWER: function (a, c) { needArgs(a, 1, 1); return toStr(sv(ev(a[0], c))).toLowerCase(); },
+    TRIM: function (a, c) { needArgs(a, 1, 1); return toStr(sv(ev(a[0], c))).replace(/\s+/g, ' ').trim(); },
+    LEFT: function (a, c) { needArgs(a, 1, 2); return toStr(sv(ev(a[0], c))).slice(0, a.length > 1 ? toNum(sv(ev(a[1], c))) : 1); },
+    RIGHT: function (a, c) { needArgs(a, 1, 2); var s = toStr(sv(ev(a[0], c))), k = a.length > 1 ? toNum(sv(ev(a[1], c))) : 1; return k <= 0 ? '' : s.slice(-k); },
+    CONCATENATE: function (a, c) { return a.map(function (x) { return toStr(sv(ev(x, c))); }).join(''); },
+    VLOOKUP: function (a, c) {
+      needArgs(a, 3, 4); var key = sv(ev(a[0], c)), tb = rangeArg(a, 1, c), col = toNum(sv(ev(a[2], c))), approx = a.length > 3 ? toBool(sv(ev(a[3], c))) : true;
+      if (col < 1 || col > tb.rows[0].length) throw new XlErr('#REF!');
+      var hit = -1;
+      for (var i = 0; i < tb.rows.length; i++) {
+        var v = tb.rows[i][0];
+        if (isErr(v)) continue;
+        if (approx) { if (v !== null && rank(v) === rank(key) && compare(v, key) <= 0) hit = i; else if (v !== null && rank(v) === rank(key) && compare(v, key) > 0) break; }
+        else if (rank(v) === rank(key) && v !== null && compare(v, key) === 0) { hit = i; break; }
+      }
+      if (hit < 0) throw new XlErr('#N/A');
+      var out = tb.rows[hit][col - 1]; return out === undefined ? null : out;
+    }
+  };
+  FN.CONCAT = FN.CONCATENATE;
+  FN.MID = function (a, c) { needArgs(a, 3, 3); var s = toStr(sv(ev(a[0], c))), st = toNum(sv(ev(a[1], c))), n = toNum(sv(ev(a[2], c))); if (st < 1 || n < 0) throw new XlErr('#VALUE!'); return s.substr(st - 1, n); };
+  FN.PROPER = function (a, c) { needArgs(a, 1, 1); return toStr(sv(ev(a[0], c))).toLowerCase().replace(/(^|[^a-z])([a-z])/g, function (m, p, q) { return p + q.toUpperCase(); }); };
+  FN.FIND = function (a, c) { needArgs(a, 2, 3); var f = toStr(sv(ev(a[0], c))), w = toStr(sv(ev(a[1], c))), st = a.length > 2 ? toNum(sv(ev(a[2], c))) : 1; if (st < 1) throw new XlErr('#VALUE!'); var i = w.indexOf(f, st - 1); if (i < 0) throw new XlErr('#VALUE!'); return i + 1; };
+
+  function makeSheet(cells) {
+    var cache = {}, stack = {}, override = null;
+    var ctx = {
+      cell: function (c, r) {
+        var key = numToCol(c) + r;
+        if (!override && key in cache) return cache[key];
+        if (stack[key]) throw new XlErr('#REF!');
+        var raw = (override && override.key === key) ? override.value : cells[key], v;
+        if (raw === undefined || raw === null || raw === '') v = null;
+        else if (typeof raw === 'string' && raw.charAt(0) === '=') { stack[key] = true; try { v = evalFormula(raw.slice(1), ctx); } finally { delete stack[key]; } }
+        else v = raw;
+        if (!override) cache[key] = v;
+        return v;
+      }
+    };
+    ctx.withOverride = function (key, value) { override = { key: key, value: value }; var save = cache; cache = {}; var out; try { var rr = parseRef(key); out = ctx.cell(rr.c, rr.r); } finally { override = null; cache = save; } return out; };
+    return ctx;
+  }
+  function evalFormula(src, ctx) {
+    try {
+      var v = ev(parseFormula(src), ctx);
+      if (v && v.range) { v = v.rows[0][0]; }
+      if (v === undefined) v = null;
+      return v;
+    } catch (e) { if (e instanceof XlErr) return e; return new XlErr('#VALUE!'); }
+  }
+  function parseGrid(text) {
+    var cells = {}, maxC = 0, maxR = 0;
+    text.split('//').forEach(function (row, ri) {
+      row.split(';').forEach(function (cell, ci) {
+        var v = cell.trim(); if (v === '') return;
+        var key = numToCol(ci + 1) + (ri + 1);
+        if (/^-?\d+(\.\d+)?$/.test(v)) cells[key] = parseFloat(v); else cells[key] = v;
+        maxC = Math.max(maxC, ci + 1); maxR = Math.max(maxR, ri + 1);
+      });
+    });
+    return { cells: cells, cols: maxC, rows: maxR };
+  }
+  function sameValue(a, b) {
+    if (isErr(a)) return false;
+    if (typeof b === 'number') { var x = (typeof a === 'number') ? a : (typeof a === 'string' && a.trim() !== '' && !isNaN(Number(a)) ? Number(a) : NaN); return !isNaN(x) && Math.abs(x - b) <= 1e-6 * Math.max(1, Math.abs(b)); }
+    if (typeof b === 'boolean') return a === b;
+    return typeof a === 'string' && a.trim().toLowerCase() === String(b).trim().toLowerCase();
+  }
+  function usesOk(formula, uses) {
+    var f = formula.toUpperCase().replace(/\$/g, '');
+    return uses.every(function (u) {
+      u = u.toUpperCase();
+      if (/^[A-Z]{1,3}\d+$/.test(u)) return new RegExp('(^|[^A-Z0-9])' + u + '($|[^A-Z0-9(])').test(f);
+      return f.indexOf(u + '(') >= 0;
+    });
+  }
+  function gradeSheet(q, formula) {
+    formula = (formula || '').trim();
+    if (formula.charAt(0) !== '=') return { mark: 0, value: null, typedNoEquals: true };
+    var ctx = makeSheet(q.grid.cells);
+    var val = ctx.withOverride(q.target, formula);
+    var ok = sameValue(val, q.expected);
+    var mark = !ok ? 0 : (usesOk(formula, q.uses) ? 1 : 0.5);
+    return { mark: mark, value: val };
+  }
+
+  /* ================= exam parsing ================= */
+  function parseExam(raw) {
+    var cfg = { title: 'Exam', course: '', subtitle: '', time: 30, pass: 50, strict: true, review: true, retake: false, intro: '', id: '', drawM: 0, drawT: 0, report: '', opens: 0, closes: 0, voice: '' };
+    var Q = [], errors = [];
+    String(raw).split(/\r?\n/).forEach(function (line, i) {
+      var t = line.trim(); if (!t || t.charAt(0) === '#') return;
+      var p = t.split('|').map(function (s) { return s.trim(); });
+      var k = p[0].toUpperCase(), n = i + 1;
+      if (k === 'TITLE') cfg.title = p[1] || cfg.title;
+      else if (k === 'COURSE') cfg.course = p[1] || '';
+      else if (k === 'SUBTITLE') cfg.subtitle = p[1] || '';
+      else if (k === 'ID') cfg.id = slug(p[1] || '');
+      else if (k === 'VOICE') cfg.voice = (p[1] || 'fr').toLowerCase();
+      else if (k === 'REPORT') cfg.report = (p[1] || '').replace(/[^0-9]/g, '');
+      else if (k === 'OPENS' || k === 'CLOSES') { var dt = new Date(String(p[1] || '').replace(' ', 'T')); if (isNaN(dt.getTime())) errors.push('Line ' + n + ': ' + k + ' needs a date and time like 2026-11-05 18:00.'); else cfg[k.toLowerCase()] = dt.getTime(); }
+      else if (k === 'INTRO') cfg.intro = p.slice(1).join(' | ');
+      else if (k === 'TIME') { var m = parseInt(p[1], 10); if (m > 0) cfg.time = m; else errors.push('Line ' + n + ': TIME needs minutes, for example TIME | 45.'); }
+      else if (k === 'PASS') { var ps = parseInt(p[1], 10); if (ps >= 0 && ps <= 100) cfg.pass = ps; else errors.push('Line ' + n + ': PASS needs a percentage from 0 to 100.'); }
+      else if (k === 'STRICT') cfg.strict = !/^(off|no|false)$/i.test(p[1] || '');
+      else if (k === 'REVIEW') cfg.review = !/^(off|no|false)$/i.test(p[1] || '');
+      else if (k === 'RETAKE') cfg.retake = /^(on|yes|true)$/i.test(p[1] || '');
+      else if (k === 'DRAW') { cfg.drawM = parseInt(p[1], 10) || 0; cfg.drawT = parseInt(p[2], 10) || 0; }
+      else if (k === 'MCQ') {
+        var letter = (p[6] || '').toUpperCase();
+        if (p.length < 8 || 'ABCD'.indexOf(letter) < 0 || letter.length !== 1) { errors.push('Line ' + n + ': MCQ needs a question, four options, the correct letter (A to D) and an explanation.'); return; }
+        Q.push({ type: 'mcq', q: p[1], opts: p.slice(2, 6), ans: 'ABCD'.indexOf(letter), why: p.slice(7).join(' | ') });
+      } else if (k === 'TYPED') {
+        var need = parseInt(((p[2] || '').match(/need\s*=\s*(\d+)/i) || [])[1], 10);
+        var words = parseInt(((p[2] || '').match(/words\s*=\s*(\d+)/i) || [])[1], 10) || 0;
+        var concepts = (p[3] || '').split(';').map(function (c) { return c.split('/').map(function (v) { return v.trim(); }).filter(Boolean); }).filter(function (a) { return a.length; });
+        if (p.length < 5 || !need || !concepts.length || need > concepts.length) { errors.push('Line ' + n + ': TYPED needs a question, need=N, the key concepts, and a model answer. N cannot exceed the number of concepts.'); return; }
+        Q.push({ type: 'typed', q: p[1], need: need, words: words, concepts: concepts, model: p.slice(4).join(' | ') });
+      } else if (k === 'SHEET') {
+        if (p.length < 7) { errors.push('Line ' + n + ': SHEET needs task | grid | target cell | expected value | uses= | explanation.'); return; }
+        var tgt = parseRef(p[3]);
+        if (!tgt) { errors.push('Line ' + n + ': the target cell "' + p[3] + '" is not a cell address like B4.'); return; }
+        var grid = parseGrid(p[2]);
+        var ex = p[4], expected;
+        if (ex !== '' && !isNaN(Number(ex))) expected = Number(ex); else if (/^(TRUE|FALSE)$/i.test(ex)) expected = ex.toUpperCase() === 'TRUE'; else expected = ex;
+        var uses = ((p[5] || '').replace(/^uses\s*=\s*/i, '')).split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+        Q.push({ type: 'sheet', q: p[1], grid: grid, target: p[3].toUpperCase().replace(/\$/g, ''), expected: expected, uses: uses, why: p.slice(6).join(' | ') });
+      } else errors.push('Line ' + n + ': unknown instruction "' + p[0] + '".');
+    });
+    if (!Q.length) errors.push('This exam has no questions.');
+    if (!cfg.id) cfg.id = slug(cfg.title);
+    if (!cfg.voice && /french|fran[cç]ais|bgec\s*109/i.test(cfg.course + ' ' + cfg.title)) cfg.voice = 'fr';
+    return { cfg: cfg, Q: Q, errors: errors };
+  }
+
+  /* ================= exam codes ================= */
+  function b64url(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64url(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function encodeExam(text) {
+    var bytes = new TextEncoder().encode(text);
+    if (window.CompressionStream) {
+      var cs = new CompressionStream('deflate-raw'), w = cs.writable.getWriter();
+      w.write(bytes); w.close();
+      return new Response(cs.readable).arrayBuffer().then(function (buf) { return 'EX1.' + b64url(new Uint8Array(buf)); });
+    }
+    return Promise.resolve('EX0.' + b64url(bytes));
+  }
+  function decodeExam(code) {
+    code = code.replace(/\s+/g, '');
+    var m = /^(EX[01])\.([A-Za-z0-9_-]+)$/.exec(code);
+    if (!m) return Promise.reject(new Error('bad'));
+    var bytes;
+    try { bytes = unb64url(m[2]); } catch (e) { return Promise.reject(e); }
+    if (m[1] === 'EX0') return Promise.resolve(new TextDecoder('utf-8').decode(bytes));
+    if (!window.DecompressionStream) return Promise.reject(new Error('This browser cannot open this code.'));
+    var ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter();
+    w.write(bytes); w.close();
+    return new Response(ds.readable).arrayBuffer().then(function (buf) { return new TextDecoder('utf-8').decode(buf); });
+  }
+
+
+  /* ================= read aloud (browser voices) ================= */
+  var VOICE = false, vBase = 'fr', vAuto = false, vSlow = false, vSkipAuto = false, vTok = 0, vVoices = [];
+  var vSyn = window.speechSynthesis || null;
+  function vLoad() { try { vVoices = vSyn ? (vSyn.getVoices() || []) : []; } catch (e) { vVoices = []; } }
+  if (vSyn) { vLoad(); try { vSyn.onvoiceschanged = vLoad; } catch (e) {} }
+  try { var vp = JSON.parse(sget('exam-room:voice') || '{}'); vAuto = !!vp.auto; vSlow = !!vp.slow; } catch (e) {}
+  function vSave() { sset('exam-room:voice', JSON.stringify({ auto: vAuto, slow: vSlow })); }
+  var FRW = /\b(le|la|les|un|une|des|est|sont|je|tu|il|elle|nous|vous|ils|elles|de|du|au|aux|et|qui|que|pas|ce|cet|cette|ces|mon|ma|mes|ton|ta|tes|son|sa|ses|dans|sur|sous|avec|pour|ne|en|suis|es|ai|as|avons|avez|ont|vais|va|vont|habite|appelle|voudrais|merci|bonjour|oui|non|chez|devant|derriere|entre|tout|droit|heure|heures|quel|quelle|comment|pourquoi|parce)\b/gi;
+  var ENW = /\b(the|is|are|was|were|what|which|of|to|in|an|you|i|he|she|we|they|it|this|that|for|with|and|not|do|does|how|why|when|where|choose|correct|complete|translate|following|sentence|from|at|by|be|been|have|has|had|can|will|would|your|my|his|her|their|our|into|about|best|word|means|mean|means)\b/gi;
+  function vLang(t, inq) {
+    var f = (t.match(FRW) || []).length + (/[éèêëàâçîïôùûœÉÈÀÇ]/.test(t) ? 2 : 0), e = (t.match(ENW) || []).length;
+    if (inq && e <= f + 1) return vBase;
+    if (f > e) return 'fr'; if (e > f) return 'en'; return vBase;
+  }
+  function vSegs(t) {
+    t = String(t).replace(/(^|[\s(])'([^']+?)'(?=[\s.,:;?!)]|$)/g, '$1"$2"'); if (vBase === 'fr') t = t.replace(/(\d{1,2}):(\d{2})/g, '$1 heures $2');
+    var out = [], inq = false;
+    t.split(/(["“”«»])/).forEach(function (p) {
+      if (/^["“”«»]$/.test(p)) { inq = !inq; return; }
+      (p.match(/[^.!?;:\n]+[.!?;:]?/g) || []).forEach(function (s) {
+        s = s.trim(); if (!/[A-Za-zÀ-ÿ0-9]/.test(s)) return;
+        out.push({ t: s, l: vLang(s, inq) });
+      });
+    });
+    return out;
+  }
+  function vPick(l) {
+    var prefs = l === 'fr' ? ['fr-FR', 'fr_FR', 'fr'] : ['en-GB', 'en_GB', 'en-US', 'en_US', 'en'];
+    for (var i = 0; i < prefs.length; i++) for (var j = 0; j < vVoices.length; j++) if (vVoices[j].lang.indexOf(prefs[i]) === 0) return vVoices[j];
+    return null;
+  }
+  function vStop() { vTok++; if (vSyn) { try { vSyn.cancel(); } catch (e) {} } }
+  function vSpeak(t) {
+    if (!VOICE || !vSyn || !t) return;
+    vStop(); var tok = vTok, segs = vSegs(t), i = 0;
+    (function next() {
+      if (tok !== vTok || i >= segs.length) return;
+      var s = segs[i++], u = new SpeechSynthesisUtterance(s.t), v = vPick(s.l);
+      u.lang = s.l === 'fr' ? 'fr-FR' : 'en-GB'; if (v) { u.voice = v; u.lang = v.lang; }
+      u.rate = vSlow ? 0.65 : 0.9;
+      u.onend = function () { setTimeout(next, 150); }; u.onerror = function () {};
+      try { vSyn.speak(u); } catch (e) {}
+    })();
+  }
+  function vBtn(text, label) {
+    var b = h('button', 'spkb', label || '🔊 Listen'); b.type = 'button';
+    b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); vSpeak(text); });
+    return b;
+  }
+  function vBar(q) {
+    var bar = h('div', 'vbar');
+    function vb(txt, fn) { var b = h('button', 'vb', txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
+    bar.appendChild(vb('🔊 Question', function () { vSpeak(q.q); }));
+    if (q.type === 'mcq') bar.appendChild(vb('🔊 Options', function () {
+      var ord = state.optOrder[state.order[state.cur]] || [0, 1, 2, 3];
+      vSpeak(ord.map(function (o) { return q.opts[o]; }).join('\n'));
+    }));
+    bar.appendChild(vb('⏹ Stop', vStop));
+    function tog(txt, on, fn) { var l = h('label', 'vopt'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = on; c.addEventListener('change', function () { fn(c.checked); vSave(); }); l.appendChild(c); l.appendChild(document.createTextNode(txt)); return l; }
+    bar.appendChild(tog('Read automatically', vAuto, function (v) { vAuto = v; }));
+    bar.appendChild(tog('Slow', vSlow, function (v) { vSlow = v; }));
+    return bar;
+  }
+  function vCorrections() {
+    var parts = [];
+    state.result.items.forEach(function (it) {
+      if (it.mark === 1) return; var q = Q[it.qi];
+      if (q.type === 'mcq') parts.push(q.opts[q.ans]); else if (q.type === 'typed') parts.push(q.model);
+    });
+    vSpeak(parts.join('\n'));
+  }
+
+  /* ================= exam runtime ================= */
+  var cfg = null, Q = [], KEY = '', HKEY = '', EMBEDDED = false, PREVIEW = false;
+  var state = { status: 'idle', name: '', startedAt: 0, order: [], optOrder: {}, answers: {}, cur: 0, result: null };
+  var timerId = null, confirmId = null, filter = 'all', locked = false;
+
+  function save() { if (!PREVIEW) sset(KEY, JSON.stringify(state)); else sset(KEY, JSON.stringify(state)); }
+  function loadState() { var s = sget(KEY); if (!s) return; try { var o = JSON.parse(s); if (o && o.status) state = o; } catch (e) {} }
+  function history() { try { return JSON.parse(sget(HKEY) || '[]'); } catch (e) { return []; } }
+  function freshState() { state = { status: 'idle', name: '', startedAt: 0, order: [], optOrder: {}, answers: {}, cur: 0, result: null }; }
+
+  function useExam(parsed, raw, preview) {
+    cfg = parsed.cfg; Q = parsed.Q; PREVIEW = !!preview;
+    vStop(); VOICE = !!vSyn && !!cfg.voice && !/^(off|no|false)$/i.test(cfg.voice); vBase = /^en/i.test(cfg.voice) ? 'en' : 'fr';
+    if (PREVIEW) cfg.retake = true;
+    KEY = 'exam-room:' + cfg.id + ':' + hash(raw) + (PREVIEW ? ':preview' : '');
+    HKEY = KEY + ':hist';
+    freshState();
+    if (PREVIEW) { sdel(KEY); } else loadState();
+    filter = 'all';
+    if (state.status === 'done' && state.result) renderResult();
+    else if (state.status === 'running') finish(cfg.strict ? 'The exam page was closed or reloaded before you submitted.' : 'The exam was interrupted before you submitted.');
+    else renderIntro();
+  }
+
+  /* ---------- intro ---------- */
+  function counts() {
+    var nm = 0, nt = 0, ns = 0; Q.forEach(function (q) { if (q.type === 'mcq') nm++; else if (q.type === 'typed') nt++; else ns++; });
+    return { m: nm, t: nt, s: ns };
+  }
+  var dialVal = 0;
+  function dialN() { var d = $('i-dial'); return d && !d.hidden ? dialVal : 0; }
+  function renderDial(c) {
+    var d = $('i-dial');
+    if (!d) { d = h('div', 'card'); d.id = 'i-dial'; var st = $('i-start'); st.parentNode.insertBefore(d, st); }
+    if (!(cfg.retake && c.m > 10)) { d.hidden = true; return; }
+    d.hidden = false; clear(d);
+    var max = c.m, lo = Math.min(10, max); if (!dialVal || dialVal > max || dialVal < lo) dialVal = Math.min(cfg._dm0, max);
+    var lab = h('div', null); lab.style.cssText = 'font-weight:700;margin-bottom:6px';
+    var rg = h('input', null); rg.type = 'range'; rg.min = lo; rg.max = max; rg.step = 1; rg.value = dialVal; rg.style.width = '100%';
+    var info = h('p', 'hint', '');
+    function upd() { dialVal = parseInt(rg.value, 10); lab.textContent = 'Questions: ' + dialVal + ' of ' + max; info.textContent = 'Time: ' + Math.max(5, Math.round(cfg._t0 * dialVal / cfg._dm0)) + ' minutes. Every attempt draws a different random set from the whole bank.'; }
+    rg.addEventListener('input', upd); upd();
+    var pre = h('div', null); pre.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px';
+    [10, 20, 40, 100, max].forEach(function (n, i, a) { if (n > max || n < lo || a.indexOf(n) !== i) return; var b = h('button', 'btn', n === max ? 'All' : String(n)); b.addEventListener('click', function () { rg.value = n; upd(); }); pre.appendChild(b); });
+    d.appendChild(h('h2', null, 'How many questions?')); d.appendChild(lab); d.appendChild(rg); d.appendChild(pre); d.appendChild(info);
+  }
+  function renderIntro() {
+    var c = counts(), dm = cfg.drawM ? Math.min(cfg.drawM, c.m) : c.m, dt = cfg.drawT ? Math.min(cfg.drawT, c.t) : c.t, total = dm + dt + c.s;
+    $('i-course').textContent = cfg.course;
+    $('i-title').textContent = cfg.title;
+    $('i-sub').textContent = cfg.subtitle; $('i-sub').hidden = !cfg.subtitle;
+    $('i-intro').textContent = cfg.intro; $('i-intro').hidden = !cfg.intro;
+    if (cfg._dm0 === undefined) { cfg._dm0 = dm || 1; cfg._t0 = cfg.time; }
+    renderDial(c);
+    var f = $('i-facts'); clear(f);
+    var facts = [total + ' questions', dm + ' multiple choice'];
+    if (dt) facts.push(dt + ' typed'); if (c.s) facts.push(c.s + ' practical');
+    facts.push(cfg.time + ' minutes', 'pass mark ' + cfg.pass + '%');
+    facts.forEach(function (t) { f.appendChild(h('span', 'fact', t)); });
+    var r = $('i-rules'); clear(r);
+    var rules = [];
+    if (cfg.strict) rules.push([true, 'Leaving this page ends the exam at once. Switching tab or app, locking the screen and closing the page all count. What you have answered is marked, and everything else scores zero.']);
+    rules.push([false, cfg.retake ? 'You can retake this exam. Each attempt reshuffles the questions.' : 'You get one attempt on this device. Opening the page again shows your result.']);
+    rules.push([false, 'Typed answers cannot be pasted and questions cannot be copied. Typed answers are marked on key terms, so write in full sentences. Answers that hit about half the key terms earn half marks.']);
+    if (c.s) rules.push([false, 'In practical questions you type a formula, and the page runs it like a spreadsheet.']);
+    rules.push([false, cfg.review ? 'Correct answers appear only after you finish.' : 'Your score is shown after you finish. The answers are not shown.']);
+    rules.push([false, 'This page cannot see other devices or people near you. The rest is on your honour.']);
+    function fdt(t) { return new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+    var nowT = Date.now();
+    locked = !PREVIEW && !!((cfg.opens && nowT < cfg.opens) || (cfg.closes && nowT > cfg.closes));
+    if (cfg.closes) rules.unshift([nowT > cfg.closes && !PREVIEW, (nowT > cfg.closes ? 'This exam closed on ' : 'This exam closes on ') + fdt(cfg.closes) + '. It cannot be started after that.']);
+    if (cfg.opens && nowT < cfg.opens) rules.unshift([!PREVIEW, 'This exam opens on ' + fdt(cfg.opens) + '.']);
+    rules.forEach(function (x) { r.appendChild(h('li', x[0] ? '' : 'plain', x[1])); });
+    var hist = history();
+    $('i-hist-card').hidden = !hist.length;
+    var hf = $('i-hist'); clear(hf);
+    hist.slice(-6).forEach(function (x) { hf.appendChild(h('span', 'fact', x.pct + '%  ' + x.d)); });
+    $('i-home').hidden = EMBEDDED && !PREVIEW; $('i-home').textContent = PREVIEW ? 'Back to the builder' : 'Back';
+    $('i-name').value = PREVIEW ? 'Preview' : $('i-name').value;
+    $('i-start').disabled = locked || $('i-name').value.trim().length < 2;
+    show('s-intro');
+  }
+  $('i-name').addEventListener('input', function () { $('i-start').disabled = locked || $('i-name').value.trim().length < 2; });
+  $('i-home').addEventListener('click', function () { if (PREVIEW) show('s-build'); else show('s-home'); });
+  $('i-start').addEventListener('click', function () {
+    var name = $('i-name').value.trim(); if (name.length < 2) return;
+    var seed = (function(){ try { var u = new Uint32Array(1); crypto.getRandomValues(u); return (u[0] ^ Date.now()) >>> 0; } catch (e) { return (Math.floor(Math.random() * 4294967296) ^ Date.now()) >>> 0; } })(), r = rng(seed), mi = [], ti = [], si = [];
+    var dn = dialN(); if (dn) { cfg.drawM = dn; cfg.time = Math.max(5, Math.round(cfg._t0 * dn / cfg._dm0)); }
+    Q.forEach(function (q, i) { (q.type === 'mcq' ? mi : q.type === 'typed' ? ti : si).push(i); });
+    shuffle(mi, r); shuffle(ti, r); shuffle(si, r);
+    if (cfg.drawM) mi = mi.slice(0, cfg.drawM);
+    if (cfg.drawT) ti = ti.slice(0, cfg.drawT);
+    var oo = {}; mi.forEach(function (i) { oo[i] = shuffle([0, 1, 2, 3], r); });
+    state = { status: 'running', name: name, startedAt: Date.now(), order: mi.concat(si, ti), optOrder: oo, answers: {}, cur: 0, result: null };
+    save(); startExam();
+  });
+
+  /* ---------- exam screen ---------- */
+  function startExam() {
+    $('e-strict').textContent = cfg.strict ? 'Leaving this page ends the exam.' : '';
+    $('e-strict').hidden = !cfg.strict;
+    show('s-exam'); renderQ(); tick();
+    clearInterval(timerId); timerId = setInterval(tick, 250);
+  }
+  function remaining() { return cfg.time * 60 - (Date.now() - state.startedAt) / 1000; }
+  function tick() {
+    if (state.status !== 'running') return;
+    var rem = remaining();
+    $('e-timer').textContent = mmss(rem);
+    $('e-timer').className = 'timer' + (rem < 120 ? ' low' : '');
+    if (rem <= 0) finish('Time was up.');
+  }
+  function answered(qi) { var a = state.answers[qi]; return a !== undefined && String(a).trim() !== ''; }
+  function guardPaste(el, qi) {
+    var prev = el.value;
+    el.addEventListener('beforeinput', function (e) { if (/insertFromPaste|insertFromDrop|insertFromYank/.test(e.inputType || '')) { e.preventDefault(); flag(); } });
+    ['paste', 'drop', 'cut', 'copy'].forEach(function (ev) { el.addEventListener(ev, function (e) { e.preventDefault(); if (ev === 'paste' || ev === 'drop') flag(); }); });
+    el.addEventListener('input', function () {
+      if (el.value.length - prev.length > 60) { el.value = prev; flag(); return; }
+      prev = el.value; state.answers[qi] = el.value; save(); renderPalette(); renderCount();
+      if (el._live) el._live();
+    });
+    function flag() { var n = $('q-flag'); if (n) { n.textContent = 'Pasting is blocked. Type your answer.'; n.className = 'hint bad'; } }
+  }
+  function renderQ() {
+    var qi = state.order[state.cur], q = Q[qi];
+    var kind = q.type === 'mcq' ? 'Multiple choice' : (q.type === 'typed' ? 'Type your answer' : 'Practical: type a formula');
+    $('q-meta').textContent = 'Question ' + (state.cur + 1) + ' of ' + state.order.length + '  ·  ' + kind;
+    $('q-text').textContent = q.q;
+    var body = $('q-body'); clear(body); vStop();
+    if (VOICE) body.appendChild(vBar(q));
+    if (q.type === 'mcq') {
+      var wrap = h('div', 'opts'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', 'Answer options');
+      state.optOrder[qi].forEach(function (orig, di) {
+        var b = h('button', 'opt'); b.type = 'button';
+        b.appendChild(h('b', null, 'ABCD'.charAt(di)));
+        b.appendChild(h('span', null, q.opts[orig]));
+        if (VOICE) { b.className += ' vopt-on'; var sp = h('span', 'spk', '🔊'); sp.title = 'Listen'; sp.addEventListener('click', function (ev) { ev.stopPropagation(); vSpeak(q.opts[orig]); }); b.appendChild(sp); }
+        b.setAttribute('aria-pressed', state.answers[qi] === orig ? 'true' : 'false');
+        b.addEventListener('click', function () { state.answers[qi] = orig; save(); vSkipAuto = true; renderQ(); vSkipAuto = false; if (VOICE && vAuto) vSpeak(q.opts[orig]); });
+        wrap.appendChild(b);
+      });
+      body.appendChild(wrap);
+    } else if (q.type === 'typed') {
+      var ta = h('textarea'); ta.id = 'q-typed'; ta.value = state.answers[qi] || '';
+      if (q.words >= 20) ta.style.minHeight = '240px';
+      ta.setAttribute('aria-label', 'Your answer'); ta.setAttribute('spellcheck', 'true');
+      body.appendChild(ta);
+      body.appendChild(h('p', 'hint', q.words ? 'Write at least ' + q.words + ' words, in your own words. Pasting is blocked.' : 'Answer in your own words. Pasting is blocked.'));
+      var fl = h('p', 'hint'); fl.id = 'q-flag'; body.appendChild(fl);
+      guardPaste(ta, qi);
+    } else {
+      var cols = Math.max(q.grid.cols, parseRef(q.target).c), rows = Math.max(q.grid.rows, parseRef(q.target).r);
+      var sw = h('div', 'sheetwrap'), tb = h('table', 'grid'), hd = h('tr'); hd.appendChild(h('th', null, ''));
+      for (var c = 1; c <= cols; c++) hd.appendChild(h('th', null, numToCol(c)));
+      tb.appendChild(hd);
+      var sheet = makeSheet(q.grid.cells), tgtCell = null;
+      for (var r = 1; r <= rows; r++) {
+        var tr = h('tr'); tr.appendChild(h('th', null, String(r)));
+        for (var cc = 1; cc <= cols; cc++) {
+          var key = numToCol(cc) + r, td = h('td'), val = null;
+          if (key === q.target) { td.className = 'target'; tgtCell = td; }
+          else { val = sheet.cell(cc, r); if (typeof val === 'number') td.className = 'num'; td.textContent = fmtVal(val); }
+          tr.appendChild(td);
+        }
+        tb.appendChild(tr);
+      }
+      sw.appendChild(tb); body.appendChild(sw);
+      body.appendChild(h('label', null, 'Formula for cell ' + q.target));
+      var inp = h('input', 'formula'); inp.type = 'text'; inp.id = 'q-formula'; inp.value = state.answers[qi] || '';
+      inp.setAttribute('autocomplete', 'off'); inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('spellcheck', 'false'); inp.placeholder = '=SUM(B2:B6)';
+      body.appendChild(inp);
+      var live = h('p', 'live'); body.appendChild(live);
+      var fl2 = h('p', 'hint'); fl2.id = 'q-flag'; body.appendChild(fl2);
+      inp._live = function () {
+        var f = inp.value.trim();
+        if (!f) { live.textContent = ''; tgtCell.textContent = ''; return; }
+        if (f.charAt(0) !== '=') { live.textContent = 'A formula starts with ='; tgtCell.textContent = f; return; }
+        var v = makeSheet(q.grid.cells).withOverride(q.target, f);
+        live.textContent = 'Result: ' + fmtVal(v); tgtCell.textContent = fmtVal(v);
+      };
+      guardPaste(inp, qi); inp._live();
+    }
+    $('e-prev').disabled = state.cur === 0;
+    $('e-next').disabled = state.cur === state.order.length - 1;
+    renderPalette(); renderCount();
+    if (VOICE && vAuto && !vSkipAuto) setTimeout(function () { vSpeak(q.q); }, 200);
+  }
+  function renderPalette() {
+    var p = $('palette'); clear(p);
+    state.order.forEach(function (qi, idx) {
+      var b = h('button', 'pn' + (answered(qi) ? ' done' : '') + (idx === state.cur ? ' cur' : ''), String(idx + 1));
+      b.type = 'button'; b.setAttribute('aria-label', 'Question ' + (idx + 1) + (answered(qi) ? ', answered' : ', not answered'));
+      b.addEventListener('click', function () { state.cur = idx; save(); renderQ(); });
+      p.appendChild(b);
+    });
+  }
+  function renderCount() {
+    var n = state.order.filter(answered).length;
+    $('e-count').textContent = n + ' of ' + state.order.length + ' answered';
+    $('e-bar').style.width = (state.order.length ? (100 * n / state.order.length) : 0) + '%';
+  }
+  $('e-prev').addEventListener('click', function () { if (state.cur > 0) { state.cur--; save(); renderQ(); } });
+  $('e-next').addEventListener('click', function () { if (state.cur < state.order.length - 1) { state.cur++; save(); renderQ(); } });
+  $('e-submit').addEventListener('click', function () {
+    var b = $('e-submit');
+    if (b.dataset.armed === '1') { clearTimeout(confirmId); b.dataset.armed = ''; b.textContent = 'Submit exam'; finish('You submitted the exam.'); return; }
+    var left = state.order.length - state.order.filter(answered).length;
+    b.dataset.armed = '1'; b.textContent = 'Tap again to submit' + (left ? ' (' + left + ' unanswered)' : '');
+    confirmId = setTimeout(function () { b.dataset.armed = ''; b.textContent = 'Submit exam'; }, 4000);
+  });
+
+  /* ---------- strict mode ---------- */
+  document.addEventListener('visibilitychange', function () {
+    if (cfg && cfg.strict && state.status === 'running' && document.visibilityState === 'hidden') finish('You left the exam page (switched tab or app, or locked the screen).');
+  });
+  window.addEventListener('pagehide', function () {
+    if (cfg && cfg.strict && state.status === 'running') finish('The exam page was closed.');
+  });
+  document.addEventListener('contextmenu', function (e) { if (state.status === 'running') e.preventDefault(); });
+
+  /* ---------- grading ---------- */
+  function finish(reason) {
+    if (state.status !== 'running') return;
+    clearInterval(timerId); vStop();
+    var items = [], sum = { mcq: [0, 0], typed: [0, 0], sheet: [0, 0] }, ans = 0, total = state.order.length, marks = 0;
+    state.order.forEach(function (qi) {
+      var q = Q[qi], a = state.answers[qi], it = { qi: qi, given: a, answered: a !== undefined && String(a).trim() !== '', mark: 0 };
+      if (it.answered) ans++;
+      if (q.type === 'mcq') it.mark = (it.answered && a === q.ans) ? 1 : 0;
+      else if (q.type === 'typed') { var g = gradeTyped(q, a); it.mark = it.answered ? g.mark : 0; it.matched = g.matched; }
+      else { var gs = gradeSheet(q, a); it.mark = it.answered ? gs.mark : 0; it.value = gs.value; it.noEquals = gs.typedNoEquals; }
+      sum[q.type][0] += it.mark; sum[q.type][1]++; marks += it.mark; items.push(it);
+    });
+    var res = { sum: sum, marks: marks, total: total, pct: total ? Math.round(100 * marks / total) : 0, answered: ans, reason: reason, items: items,
+      elapsed: Math.min(cfg.time * 60, (Date.now() - state.startedAt) / 1000), at: Date.now(), left: /left|closed/i.test(reason) };
+    state.status = 'done'; state.result = res; save();
+    var hist = history(); hist.push({ pct: res.pct, d: new Date(res.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) });
+    sset(HKEY, JSON.stringify(hist.slice(-20)));
+    renderResult();
+  }
+  function gradeOf(pct) {
+    var B = [
+      [96, 'A+', 'ok', 'Valedictorian standard. Hold this line and repeat it on the next course. Do not relax.'],
+      [90, 'A', 'ok', 'Excellent, and close to the top. Close the last gaps and take A+.'],
+      [85, 'A-', 'ok', 'A strong pass. Check what you missed, because a few marks separate you from an A.'],
+      [80, 'B+', 'ok', 'A pass, but only just. This is the minimum, and a valedictorian does not live here. Read what you missed.'],
+      [75, 'B', 'half', 'Close, but under the line. Fix the gaps in the review below and retake.'],
+      [70, 'B-', 'half', 'Not yet. The gap is small. Study what you missed, then retake.'],
+      [65, 'C+', 'half', 'Below the line. The base is there. Rework the weak topics from the review, then retake.'],
+      [60, 'C', 'half', 'Below the line. Rework the weak topics from the review before you sit it again.'],
+      [55, 'C-', 'bad', 'Well below your target. Go through the review topic by topic before you retake.'],
+      [50, 'D', 'bad', 'Far below your target. Start from the model answers, one topic at a time.']
+    ];
+    for (var i = 0; i < B.length; i++) if (pct >= B[i][0]) return { g: B[i][1], t: B[i][2], m: B[i][3] };
+    return { g: 'F', t: 'bad', m: 'Unacceptable for your goal, but this is data, not a verdict. Read the model answers first, study the missed topics, and retake after a proper rest.' };
+  }
+  function resultCode(res) {
+    var nm = state.name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20) || 'NAME';
+    var body = 'ER-' + cfg.id.toUpperCase().slice(0, 12).replace(/-+$/, '') + '-' + nm + '-' + fmtMarks(res.marks).replace('.', 'p') + 'of' + res.total + '-' + (res.left ? 'L' : 'S');
+    return body + '-' + hash(body);
+  }
+
+  /* ---------- result ---------- */
+  function statBox(v, l) { var d = h('div', 'stat'); d.appendChild(h('b', null, v)); d.appendChild(h('span', null, l)); return d; }
+  function renderResult() {
+    var res = state.result;
+    $('r-course').textContent = cfg.course; $('r-title').textContent = cfg.title;
+    $('r-score').textContent = fmtMarks(res.marks) + ' / ' + res.total;
+    $('r-pct').textContent = res.pct + '%';
+    var pass = res.pct >= cfg.pass;
+    $('r-verdict').textContent = pass ? 'Pass' : 'Below the pass mark (' + cfg.pass + '%)';
+    $('r-verdict').className = 'chip ' + (pass ? 'ok' : 'bad');
+    $('r-reason').textContent = res.reason;
+    var gr = gradeOf(res.pct), need = Math.ceil(cfg.pass / 100 * res.total - 1e-9) - res.marks;
+    $('r-g').textContent = gr.g; $('r-gl').textContent = 'Grade'; $('r-gl').className = 'chip ' + gr.t;
+    $('r-gm').textContent = gr.m + (need > 0 ? ' You needed ' + fmtMarks(need) + ' more mark' + (need === 1 ? '' : 's') + ' to reach the pass mark.' : '') + (res.pct < 96 ? ' A+ (96%) needs ' + fmtMarks(Math.ceil(0.96 * res.total - 1e-9) - res.marks) + ' more mark' + (Math.ceil(0.96 * res.total - 1e-9) - res.marks === 1 ? '' : 's') + '.' : '');
+    var s = $('r-stats'); clear(s);
+    if (res.sum.mcq[1]) s.appendChild(statBox(fmtMarks(res.sum.mcq[0]) + ' / ' + res.sum.mcq[1], 'Multiple choice'));
+    if (res.sum.typed[1]) s.appendChild(statBox(fmtMarks(res.sum.typed[0]) + ' / ' + res.sum.typed[1], 'Typed'));
+    if (res.sum.sheet[1]) s.appendChild(statBox(fmtMarks(res.sum.sheet[0]) + ' / ' + res.sum.sheet[1], 'Practical'));
+    s.appendChild(statBox(String(res.total - res.answered), 'Not answered'));
+    s.appendChild(statBox(mmss(res.elapsed), 'Time used'));
+    $('r-code').textContent = resultCode(res);
+    $('r-copied').hidden = true;
+    var wa = 'Exam result: ' + cfg.title + '\nName: ' + state.name + '\nScore: ' + fmtMarks(res.marks) + '/' + res.total + ' (' + res.pct + '%) Grade ' + gradeOf(res.pct).g + ' ' + (pass ? 'PASS' : 'BELOW PASS MARK') + '\n' + res.reason + '\nCode: ' + resultCode(res);
+    $('r-wa').href = 'https://wa.me/' + cfg.report + '?text=' + encodeURIComponent(wa);
+    $('r-review-card').hidden = !cfg.review;
+    if (cfg.review) renderReview();
+    $('r-again').hidden = !cfg.retake;
+    $('r-home').hidden = EMBEDDED && !PREVIEW; $('r-home').textContent = PREVIEW ? 'Back to the builder' : 'Back to the start';
+    $('r-again-note').textContent = cfg.retake ? 'Retakes reshuffle the questions.' : 'One attempt only. This result stays on this device.';
+    show('s-result');
+  }
+  function renderReview() {
+    var box = $('r-review'); clear(box); vStop();
+    if (VOICE) { var cr = h('p', 'kv'); cr.appendChild(vBtn('', '🔊 Play all corrections')); var cb = cr.firstChild; cb.onclick = function (ev) { ev.preventDefault(); vCorrections(); }; box.appendChild(cr); }
+    state.result.items.forEach(function (it, idx) {
+      var none = !it.answered, full = it.mark === 1, half = it.mark > 0 && it.mark < 1;
+      if (filter === 'wrong' && full) return;
+      if (filter === 'none' && !none) return;
+      var q = Q[it.qi], d = h('details', 'rv'), sm = h('summary');
+      sm.appendChild(h('span', 'chip ' + (full ? 'ok' : half ? 'half' : none ? 'na' : 'bad'), full ? 'Correct' : half ? 'Half' : none ? 'Blank' : 'Wrong'));
+      sm.appendChild(h('span', null, (idx + 1) + '. ' + q.q));
+      d.appendChild(sm);
+      var b = h('div', 'rvbody');
+      if (VOICE) { var qp = h('p', 'kv'); qp.appendChild(vBtn(q.q, '🔊 Question')); if (q.type === 'mcq') qp.appendChild(vBtn(q.opts.join('\n'), '🔊 Options')); b.appendChild(qp); }
+      function kv(label, text) { var p = h('p', 'kv'); p.appendChild(h('b', null, label)); p.appendChild(document.createTextNode(text)); if (VOICE && text && text !== 'none' && /^(Your answer|Correct answer|Model answer)/.test(label)) p.appendChild(vBtn(text)); b.appendChild(p); }
+      if (q.type === 'mcq') {
+        kv('Your answer: ', none ? 'none' : q.opts[it.given]); kv('Correct answer: ', q.opts[q.ans]); b.appendChild(h('p', 'kv', q.why));
+      } else if (q.type === 'typed') {
+        kv('Your answer: ', none ? 'none' : it.given);
+        var ms = it.matched || q.concepts.map(function () { return false; });
+        kv('Key terms (' + q.need + ' needed): ', q.concepts.map(function (v, i) { return (ms[i] ? '✓ ' : '✗ ') + v[0]; }).join('   '));
+        kv('Model answer: ', q.model);
+      } else {
+        kv('Your formula: ', none ? 'none' : it.given);
+        if (!none) kv('It produced: ', it.noEquals ? 'not a formula (it must start with =)' : fmtVal(it.value));
+        kv('Expected: ', fmtVal(q.expected) + (q.uses.length ? '   using ' + q.uses.join(', ') : ''));
+        b.appendChild(h('p', 'kv', q.why));
+      }
+      d.appendChild(b); box.appendChild(d);
+    });
+    if (!box.firstChild) box.appendChild(h('p', 'hint', 'Nothing in this group.'));
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-f]'), function (b) {
+    b.addEventListener('click', function () { filter = b.getAttribute('data-f'); renderReview(); });
+  });
+  $('r-copy').addEventListener('click', function () { copyText($('r-code').textContent, $('r-code'), $('r-copied')); });
+  $('r-again').addEventListener('click', function () { freshState(); sdel(KEY); $('i-name').value = PREVIEW ? 'Preview' : ''; renderIntro(); });
+  $('r-home').addEventListener('click', function () { if (PREVIEW) show('s-build'); else show('s-home'); });
+
+  /* ================= home and builder ================= */
+  
+  $('h-load').addEventListener('click', function () {
+    var msg = $('h-msg'); msg.hidden = false; msg.className = 'hint'; msg.textContent = 'Opening the exam...';
+    decodeExam($('h-code').value).then(function (text) {
+      var p = parseExam(text);
+      if (p.errors.length) { msg.className = 'hint bad'; msg.textContent = 'This code is damaged or incomplete. Ask for it again and paste all of it.'; return; }
+      msg.hidden = true; useExam(p, text, false);
+    }, function () { msg.className = 'hint bad'; msg.textContent = 'This is not a valid exam code. Paste the whole code, starting with EX1.'; });
+  });
+
+  /* ================= exercise room ================= */
+  var PR_R = function (a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; };
+  var PR_P = function (a) { return a[PR_R(0, a.length - 1)]; };
+  var PR_S = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = PR_R(0, i), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  var PR_SG = function (n) { return n < 0 ? '- ' + (-n) : '+ ' + n; };
+  var PR_FL = function (a) { return '[' + a.join(', ') + ']'; };
+  function prMk(q, code, ans, wrong, exp, num) {
+    ans = String(ans); var w = []; wrong.forEach(function (x) { x = String(x); if (x !== ans && w.indexOf(x) < 0) w.push(x); });
+    if (num) { [1, -1, 2, -2, 3, 10, -10, 5].forEach(function (k) { var c = String(Number(ans) + k); if (w.length < 3 && c !== ans && w.indexOf(c) < 0) w.push(c); }); }
+    ['Error', 'None of these', 'Nothing is printed'].forEach(function (f) { if (w.length < 3 && f !== ans && w.indexOf(f) < 0) w.push(f); });
+    w = PR_S(w).slice(0, 3); return { q: q, code: code, ans: ans, opts: PR_S([ans].concat(w)), exp: exp };
+  }
+  function prBank(arr) { var r = PR_P(arr); return function () { return prMk(r[0], '', r[1], r[2], r[3]); }; }
+  var PR_PY = [
+    function () { var a = PR_R(20, 99), b = PR_R(3, 9), q = Math.floor(a / b), r = a % b; return prMk('What is printed?', 'print(' + a + ' // ' + b + ', ' + a + ' % ' + b + ')', q + ' ' + r, [r + ' ' + q, (a / b).toFixed(1) + ' ' + r, (q + 1) + ' ' + r], '// is floor division (' + q + '), % is the remainder (' + r + ').'); },
+    function () { var a = PR_R(2, 9), b = PR_R(2, 4); return prMk('What is printed?', 'print(' + a + ' ** ' + b + ')', Math.pow(a, b), [a * b, Math.pow(a, b) + a, Math.pow(b, a)], '** is power.', true); },
+    function () { var s = PR_R(1, 3), e = PR_R(8, 14), st = PR_R(2, 3), t = 0; for (var i = s; i < e; i += st) t += i; return prMk('What is printed?', 'total = 0\nfor i in range(' + s + ', ' + e + ', ' + st + '):\n    total += i\nprint(total)', t, [t + e, t - s, t + st], 'range stops BEFORE ' + e + '.', true); },
+    function () { var l = []; for (var i = 0; i < 6; i++) l.push(PR_R(1, 9)); var a = PR_R(1, 2), b = PR_R(3, 5); return prMk('What is printed?', 'nums = ' + PR_FL(l) + '\nprint(nums[' + a + ':' + b + '])', PR_FL(l.slice(a, b)), [PR_FL(l.slice(a, b + 1)), PR_FL(l.slice(a - 1, b)), PR_FL(l.slice(a + 1, b))], 'Slices include the start and exclude the stop.'); },
+    function () { var wd = PR_P(['python', 'laptop', 'banana', 'module', 'library', 'function']); var r = wd.split('').reverse().join(''); return prMk('What is printed?', 's = "' + wd + '"\nprint(s[::-1])', r, [wd, wd.toUpperCase(), r.slice(1)], '[::-1] reverses a string.'); },
+    function () { var n = PR_R(20, 200), m = n, c = 0; while (m > 1) { m = Math.floor(m / 2); c++; } return prMk('What is printed?', 'n = ' + n + '\ncount = 0\nwhile n > 1:\n    n //= 2\n    count += 1\nprint(count)', c, [c + 1, c - 1, Math.floor(n / 2)], 'Halve ' + n + ' until 1: ' + c + ' steps.', true); },
+    function () { var x = PR_R(1, 30), a = PR_R(5, 20), r = (x > a && x % 2 === 0) ? 'A' : (x > a ? 'B' : 'C'); return prMk('What is printed?', 'x = ' + x + '\nif x > ' + a + ' and x % 2 == 0:\n    print("A")\nelif x > ' + a + ':\n    print("B")\nelse:\n    print("C")', r, ['A', 'B', 'C'], 'and needs BOTH true; elif runs only if the first test failed.'); },
+    function () { var a = PR_R(1, 9), b = PR_R(1, 9), c = PR_R(1, 9), d = PR_R(1, 9); return prMk('What is printed?', 'nums = [' + a + ', ' + b + ', ' + c + ']\nnums.append(' + d + ')\nnums.pop(0)\nprint(nums, len(nums))', PR_FL([b, c, d]) + ' 3', [PR_FL([a, b, c]) + ' 3', PR_FL([b, c, d]) + ' 4', PR_FL([a, b, c, d]) + ' 4'], 'append adds at the end; pop(0) removes the FIRST item.'); },
+    function () { var v = PR_P([['3 / 2', 'float'], ['3 // 2', 'int'], ['"3"', 'str'], ['3 > 2', 'bool'], ['[3]', 'list']]); var t = ['int', 'float', 'str', 'bool', 'list']; return prMk('What is printed?', 'print(type(' + v[0] + '))', "<class '" + v[1] + "'>", t.filter(function (x) { return x !== v[1]; }).map(function (x) { return "<class '" + x + "'>"; }), '/ gives float; // on ints gives int; quotes make str.'); }
+  ];
+  var PR_XC = [
+    ['Which symbol must start every Excel formula?', '=', ['#', '@', '+'], 'Formulas always begin with =.'],
+    ['What does $A$1 do when you copy the formula down?', 'Stays fixed on A1', ['Moves to A2', 'Becomes B1', 'Turns into text'], '$ locks the row and column.'],
+    ['Which function counts only cells that contain numbers?', 'COUNT', ['COUNTA', 'LEN', 'SUMIF'], 'COUNT = numbers only.'],
+    ['Which function finds the middle value?', 'MEDIAN', ['MODE', 'AVERAGE', 'MID'], 'MEDIAN is the middle of the sorted values.'],
+    ['What does =IF(A1>=50,"Pass","Fail") return when A1 is 50?', 'Pass', ['Fail', '50', 'Error'], '>= includes 50.'],
+    ['Which function looks up a value in the first column of a table?', 'VLOOKUP', ['HLOOKUP', 'COUNTIF', 'ROUND'], 'V = vertical.'],
+    ['What does ##### in a cell usually mean?', 'Column too narrow', ['Formula error', 'Cell is empty', 'Wrong sheet'], 'Widen the column.'],
+    ['Which function adds only cells that meet a condition?', 'SUMIF', ['SUM', 'COUNT', 'ROUND'], 'SUMIF(range, criteria, sum_range).'],
+    ['Which feature summarises large data by grouping it?', 'PivotTable', ['Freeze Panes', 'Merge Cells', 'Wrap Text'], 'Insert > PivotTable.']
+  ];
+  var PR_XF = [function () { var a = []; for (var i = 0; i < 6; i++) a.push(PR_R(10, 90)); var S = a.reduce(function (x, y) { return x + y; }, 0), rg = 'A1:A6 = ' + a.join(', '), v = PR_R(0, 4), n = PR_R(30, 70);
+    if (v === 0) return prMk(rg + '\nWhat does =SUM(A1:A6) give?', '', S, [S - a[0], S + a[5], S / 6], 'Adds all six cells.', true);
+    if (v === 1) { var r = Math.round(S / 6 * 10) / 10; return prMk(rg + '\nWhat does =ROUND(AVERAGE(A1:A6),1) give?', '', r, [Math.round(S / 6), Math.floor(S / 6 * 10) / 10, Math.round(S / 5 * 10) / 10, S], 'Average = sum / 6, rounded to 1 decimal.'); }
+    if (v === 2) { var m = Math.max.apply(null, a) - Math.min.apply(null, a); return prMk(rg + '\nWhat does =MAX(A1:A6)-MIN(A1:A6) give?', '', m, [Math.max.apply(null, a), Math.min.apply(null, a)], 'Biggest minus smallest.', true); }
+    if (v === 3) { var c = a.filter(function (x) { return x > n; }).length; return prMk(rg + '\nWhat does =COUNTIF(A1:A6,">' + n + '") give?', '', c, [c + 1, c - 1], 'Counts cells strictly greater than ' + n + '.', true); }
+    var s2 = a.filter(function (x) { return x > n; }).reduce(function (x, y) { return x + y; }, 0); return prMk(rg + '\nWhat does =SUMIF(A1:A6,">' + n + '") give?', '', s2, [S, s2 + a[0]], 'Adds only the cells greater than ' + n + '.', true); },
+    function () { var c = PR_P(PR_XC); return prMk(c[0], '', c[1], c[2], c[3]); }];
+  var PR_AL = [
+    function () { var x = PR_R(-9, 9) || 4, a = PR_R(2, 9), b = PR_R(-12, 12), c = a * x + b; return prMk('Solve for x:  ' + a + 'x ' + PR_SG(b) + ' = ' + c, '', x, [-x, x + 1, x - 1], 'Subtract ' + b + ', then divide by ' + a + '.', true); },
+    function () { var a = PR_R(-7, 7) || 3, b = PR_R(-7, 7) || -2, s = a + b, p = a * b; var f = function (s, p) { return ('x² ' + (s ? PR_SG(s) + 'x ' : '') + PR_SG(p)).replace(/\s+/g, ' '); }; return prMk('Expand (x ' + PR_SG(a) + ')(x ' + PR_SG(b) + ')', '', f(s, p), [f(s, -p), f(p, s), f(-s, p), f(s + 1, p)], 'Sum = ' + s + ', product = ' + p + '.'); },
+    function () { var a = PR_R(2, 9), b = PR_R(2, 9); return prMk('Simplify 2^' + a + ' × 2^' + b, '', '2^' + (a + b), ['2^' + (a * b), '4^' + (a + b), '2^' + Math.abs(a - b)], 'Same base, multiply: ADD the powers.'); },
+    function () { var x = PR_R(1, 9), y = PR_R(1, 9); return prMk('Solve:  x + y = ' + (x + y) + '  and  x − y = ' + (x - y), '', 'x = ' + x + ', y = ' + y, ['x = ' + y + ', y = ' + x, 'x = ' + (x + 1) + ', y = ' + (y - 1), 'x = ' + (x - 1) + ', y = ' + (y + 1)], 'Add the equations: 2x = ' + (2 * x) + '.'); },
+    function () { var m = PR_R(-5, 5) || 2, dx = PR_R(1, 4), x1 = PR_R(-5, 5), y1 = PR_R(-8, 8); return prMk('Find the gradient through (' + x1 + ', ' + y1 + ') and (' + (x1 + dx) + ', ' + (y1 + m * dx) + ')', '', m, [-m, m + 1], 'Rise ÷ run.', true); }
+  ];
+  var PR_FV = { 'être': ['suis', 'es', 'est', 'sommes', 'êtes', 'sont'], 'avoir': ['ai', 'as', 'a', 'avons', 'avez', 'ont'], 'aller': ['vais', 'vas', 'va', 'allons', 'allez', 'vont'], 'faire': ['fais', 'fais', 'fait', 'faisons', 'faites', 'font'] };
+  [['parler', 'parl'], ['habiter', 'habit'], ['étudier', 'étudi'], ['aimer', 'aim']].forEach(function (x) { PR_FV[x[0]] = [x[1] + 'e', x[1] + 'es', x[1] + 'e', x[1] + 'ons', x[1] + 'ez', x[1] + 'ent']; });
+  var PR_PN = ['je', 'tu', 'il/elle', 'nous', 'vous', 'ils/elles'];
+  var PR_VOC = [['je me réveille', 'I wake up'], ['je me lève', 'I get up'], ['je prends une douche', 'I take a shower'], ['je m\'habille', 'I get dressed'], ['je prends le petit déjeuner', 'I have breakfast'], ['je vais à l\'école', 'I go to school'], ['je rentre à la maison', 'I go back home'], ['je me couche', 'I go to bed'], ['le matin', 'the morning'], ['le soir', 'the evening'], ['tôt', 'early'], ['tard', 'late'], ['souvent', 'often'], ['toujours', 'always'], ['jamais', 'never'], ['la bibliothèque', 'the library'], ['les devoirs', 'the homework'], ['Quelle heure est-il ?', 'What time is it?'], ['Ne quittez pas', 'Please hold on'], ['Je rappellerai plus tard', 'I will call back later'], ['Je voudrais parler à…', 'I would like to speak to…'], ['Enchanté(e)', 'Pleased to meet you'], ['Comment t\'appelles-tu ?', 'What is your name?'], ['J\'habite à Accra', 'I live in Accra']];
+  var PR_FRN = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'], PR_FT = { 2: 'vingt', 3: 'trente', 4: 'quarante', 5: 'cinquante', 6: 'soixante' };
+  function prNum(n) { if (n < 20) return PR_FRN[n]; var t = Math.floor(n / 10), u = n % 10; return u === 0 ? PR_FT[t] : (u === 1 ? PR_FT[t] + ' et un' : PR_FT[t] + '-' + PR_FRN[u]); }
+  var PR_FR = [
+    function () { var vs = Object.keys(PR_FV), v = PR_P(vs), i = PR_R(0, 5); return prMk('Conjugate "' + v + '" (present) for: ' + PR_PN[i], '', PR_FV[v][i], PR_FV[v].filter(function (x) { return x !== PR_FV[v][i]; }), v + ', ' + PR_PN[i] + ' → ' + PR_FV[v][i] + '.'); },
+    function () { var p = PR_P(PR_VOC), o = PR_S(PR_VOC.filter(function (x) { return x !== p; })).slice(0, 3), d = PR_R(0, 1); return d ? prMk('Translate to French: "' + p[1] + '"', '', p[0], o.map(function (x) { return x[0]; }), 'Revise this phrase.') : prMk('What does "' + p[0] + '" mean?', '', p[1], o.map(function (x) { return x[1]; }), 'Revise this phrase.'); },
+    function () { var n = PR_R(2, 68); return prMk('Write ' + n + ' in French', '', prNum(n), [prNum(n + 1), prNum(n - 1), prNum(n + 10 < 70 ? n + 10 : n - 10), prNum(n + 2 > 68 ? n - 2 : n + 2)], n + ' = ' + prNum(n) + '.'); }
+  ];
+  var PR_IT = [
+    ['Which of these is an input device?', 'Scanner', ['Monitor', 'Printer', 'Speaker'], 'A scanner sends data into the computer.'],
+    ['Which is volatile memory?', 'RAM', ['ROM', 'SSD', 'DVD'], 'RAM loses its contents when power is off.'],
+    ['What does CPU stand for?', 'Central Processing Unit', ['Central Program Unit', 'Computer Power Unit', 'Core Processing Utility'], 'The CPU is the processor.'],
+    ['How many bits are in one byte?', '8', ['4', '16', '1024'], '1 byte = 8 bits.'],
+    ['Which of these is an operating system?', 'Linux', ['Excel', 'Chrome', 'Photoshop'], 'Linux manages the computer.'],
+    ['An IP address identifies:', 'A device on a network', ['A keyboard layout', 'A file size', 'A printer cartridge'], 'Every device needs an address.'],
+    ['Which protocol is secure for websites?', 'HTTPS', ['HTTP', 'FTP', 'SMTP'], 'HTTPS encrypts the connection.'],
+    ['Which network topology connects every device to a central switch or hub?', 'Star', ['Bus', 'Ring', 'Mesh'], 'Star topology uses a central device.'],
+    ['Which protocol is used to send email?', 'SMTP', ['HTTP', 'FTP', 'DNS'], 'SMTP = Simple Mail Transfer Protocol.'],
+    ['What does DNS do?', 'Translates domain names to IP addresses', ['Encrypts files', 'Blocks viruses', 'Stores passwords'], 'It works like a phone book for the internet.'],
+    ['Which key uniquely identifies each record in a table?', 'Primary key', ['Foreign key', 'Sort key', 'Index card'], 'A primary key must be unique.'],
+    ['SQL is used to:', 'Query databases', ['Design logos', 'Edit video', 'Compress files'], 'SQL = Structured Query Language.'],
+    ['Which of these is malware?', 'Ransomware', ['Firewall', 'Antivirus', 'Backup'], 'Ransomware locks files for payment.'],
+    ['A firewall:', 'Filters network traffic', ['Speeds up the internet', 'Stores your files', 'Cools the CPU'], 'It allows or blocks traffic by rules.'],
+    ['Which is an example of cloud storage?', 'Google Drive', ['Notepad', 'Calculator', 'BIOS'], 'Cloud storage keeps files on remote servers.'],
+    ['What is 5 in binary?', '101', ['110', '011', '111'], '4 + 0 + 1 = 5.'],
+    ['Which is a markup language?', 'HTML', ['Python', 'Java', 'C'], 'HTML marks up web pages.'],
+    ['What does URL stand for?', 'Uniform Resource Locator', ['Universal Reference Link', 'United Resource Locator', 'Uniform Reference List'], 'It is a web address.'],
+    ['Phishing is:', 'Tricking people into giving private information', ['Speeding up a network', 'A backup method', 'Cleaning a disk'], 'Never share passwords on links you did not expect.'],
+    ['Which is an output device?', 'Monitor', ['Keyboard', 'Mouse', 'Scanner'], 'Output devices show results.'],
+    ['A LAN covers:', 'A small area such as a building', ['A whole continent', 'The whole world', 'A satellite'], 'LAN = Local Area Network.'],
+    ['Which is fastest to access?', 'CPU cache', ['Hard disk', 'DVD', 'USB flash drive'], 'Cache sits next to the processor.'],
+    ['Which shortcut copies selected text?', 'Ctrl+C', ['Ctrl+V', 'Ctrl+X', 'Ctrl+Z'], 'C for copy.'],
+    ['Which of these is a compiled language?', 'C', ['HTML', 'CSS', 'Markdown'], 'C is compiled to machine code.']
+  ];
+  var PR_OF = [
+    ['In Word, how do you build an automatic table of contents?', 'Apply Heading styles, then References > Table of Contents', ['Type the numbers by hand', 'Insert > Page Break', 'Review > Track Changes'], 'The table is built from Heading styles.'],
+    ['Which Word tab holds Page Number and Header & Footer?', 'Insert', ['Home', 'View', 'Review'], 'Insert > Header, Footer, Page Number.'],
+    ['Where is Mail Merge in Word?', 'Mailings', ['Insert', 'Layout', 'References'], 'Mailings > Start Mail Merge.'],
+    ['Track Changes is found under:', 'Review', ['Home', 'Insert', 'Layout'], 'Review > Track Changes.'],
+    ['What lets one document have different page numbering in different parts?', 'Section breaks', ['Line spacing', 'Bold', 'Spell check'], 'Layout > Breaks > Next Page.'],
+    ['Which Word feature inserts a citation and builds a reference list?', 'References > Insert Citation', ['Home > Format Painter', 'Insert > Shapes', 'View > Zoom'], 'Pick a style such as APA.'],
+    ['Which shortcut applies bold in Word?', 'Ctrl+B', ['Ctrl+I', 'Ctrl+U', 'Ctrl+E'], 'B for bold.'],
+    ['In PowerPoint, how do you change fonts and layouts on every slide at once?', 'Edit the Slide Master', ['Edit each slide by hand', 'Use Transitions', 'Use Animations'], 'View > Slide Master.'],
+    ['What do Transitions control?', 'How one slide changes to the next', ['Movement of objects on a slide', 'Spelling', 'Printing'], 'Animations move objects; transitions move between slides.'],
+    ['Which key starts a slide show from the first slide?', 'F5', ['F2', 'F7', 'F9'], 'Shift+F5 starts from the current slide.'],
+    ['Where do speaker notes appear while you edit?', 'In the Notes pane', ['On the slide face', 'In the ribbon', 'In the status bar only'], 'View > Notes.'],
+    ['How do you save a presentation as a PDF?', 'File > Export > Create PDF', ['Home > Copy', 'Insert > PDF', 'Design > Variants'], 'Or File > Save As > PDF.'],
+    ['In Access, which object stores the data?', 'Table', ['Query', 'Form', 'Report'], 'Everything else uses tables.'],
+    ['What does an Access query do?', 'Retrieves or filters data', ['Prints pages', 'Stores forms', 'Draws charts only'], 'Queries ask questions of the data.'],
+    ['What is an Access form mainly for?', 'Easy data entry', ['Storing raw data', 'Backing up files', 'Sending email'], 'Forms give a friendly screen for entering records.'],
+    ['What is an Access report mainly for?', 'Presenting or printing data', ['Entering data', 'Deleting tables', 'Writing macros'], 'Reports format data for printing or viewing.'],
+    ['In a one-to-many relationship, one customer can have:', 'Many orders', ['Only one order', 'No orders ever', 'Exactly two orders'], 'The link uses a primary and a foreign key.'],
+    ['Which Windows shortcut switches between open windows?', 'Alt+Tab', ['Ctrl+Z', 'Win+L', 'F2'], 'Alt+Tab cycles windows.'],
+    ['Which key renames a selected file?', 'F2', ['F5', 'F11', 'F4'], 'F2 = rename.'],
+    ['Which shortcut locks the Windows screen?', 'Win+L', ['Alt+F4', 'Ctrl+P', 'Win+D'], 'L for lock.'],
+    ['Which shortcut undoes the last action?', 'Ctrl+Z', ['Ctrl+Y', 'Ctrl+S', 'Ctrl+A'], 'Ctrl+Y redoes.']
+  ];
+  var PR_CM = [
+    ['What is feedback in the communication process?', 'The receiver\'s response to the message', ['The sender\'s idea', 'The channel used', 'The code used'], 'Feedback closes the loop.'],
+    ['Anything that disrupts a message is called:', 'Noise', ['Channel', 'Feedback', 'Context'], 'Noise can be physical, mental or technical.'],
+    ['If a letter begins "Dear Sir or Madam", it ends:', 'Yours faithfully', ['Yours sincerely', 'Best wishes', 'Cheers'], 'Unknown name = faithfully; known name = sincerely.'],
+    ['Which is a non-verbal cue?', 'Eye contact', ['Grammar', 'Vocabulary', 'Spelling'], 'Body language, gesture and eye contact.'],
+    ['Which sentence is in the active voice?', 'The student wrote the report.', ['The report was written by the student.', 'The report is being written.', 'The report had been written.'], 'The subject does the action.'],
+    ['Choose the correct word: "___ going to the library."', 'They\'re', ['Their', 'There', 'Thier'], 'They\'re = they are.'],
+    ['Which request is most formal?', 'I would like to request an extension.', ['Gimme more time.', 'Pls extend.', 'Can u extend?'], 'Formal writing avoids slang and abbreviations.'],
+    ['Choose the correct verb: "The students ___ ready."', 'are', ['is', 'was', 'be'], 'Plural subject, plural verb.'],
+    ['What is a topic sentence?', 'The sentence that states a paragraph\'s main idea', ['A closing sentence', 'A caption', 'A footnote'], 'It usually opens the paragraph.'],
+    ['Which report section briefly summarises the whole report?', 'Executive summary', ['References', 'Appendix', 'Acknowledgements'], 'Readers often read only this.'],
+    ['Plagiarism is:', 'Presenting someone else\'s work as your own', ['Citing your sources', 'Paraphrasing with credit', 'Writing a draft'], 'Always cite.'],
+    ['A language difference between sender and receiver is a:', 'Language barrier', ['Physical barrier', 'Emotional barrier', 'Technological barrier'], 'It is a linguistic barrier.'],
+    ['Active listening includes:', 'Paraphrasing what you heard', ['Interrupting', 'Planning your reply while they talk', 'Looking at your phone'], 'Show you understood.'],
+    ['A memo is mainly used for:', 'Communication inside an organisation', ['Advertising to the public', 'Legal contracts', 'Social invitations'], 'Memos are internal.'],
+    ['Which punctuation can join two related complete sentences?', 'A semicolon', ['An apostrophe', 'A hyphen', 'A question mark'], 'A semicolon links related clauses.'],
+    ['Which word means the same as "concise"?', 'Brief', ['Wordy', 'Vague', 'Rude'], 'Concise = short and clear.'],
+    ['What is the best way to open an oral presentation?', 'Greet the audience and state your topic', ['Read your slides silently', 'Apologise for being nervous', 'Start with the conclusion'], 'Orient the audience first.'],
+    ['Which is a conjunction?', 'But', ['Quickly', 'Beautiful', 'Under'], 'Conjunctions join words or clauses.']
+  ];
+  var PR_PRD = [
+    ['Public relations is mainly about:', 'Managing communication between an organisation and its publics', ['Selling products directly', 'Paying for advertisements', 'Giving legal advice'], 'PR builds understanding and goodwill.'],
+    ['Publics (stakeholders) are:', 'Groups that affect or are affected by an organisation', ['Only competitors', 'Only shareholders', 'Only the media'], 'They include staff, customers, government and communities.'],
+    ['A press release is:', 'A short news document sent to the media', ['An advertisement', 'A contract', 'An internal memo'], 'It announces something newsworthy.'],
+    ['Publicity gained from media coverage that is not paid for is:', 'Earned media', ['Paid media', 'Owned media', 'Sponsored media'], 'Earned means the media chose to cover it.'],
+    ['In a crisis, the first priority is to:', 'Respond quickly, honestly and accurately', ['Deny everything', 'Wait for rumours to die', 'Blame the media'], 'Silence lets rumours fill the gap.'],
+    ['Which of these is an internal public?', 'Employees', ['Customers', 'Journalists', 'Regulators'], 'Internal = inside the organisation.'],
+    ['Corporate Social Responsibility (CSR) means:', 'A company\'s efforts to benefit society beyond profit', ['Avoiding tax', 'A dress code', 'The advertising budget'], 'CSR builds reputation and trust.'],
+    ['Media relations means:', 'Building good working relationships with journalists', ['Buying newspaper space', 'Hiding bad news', 'Writing only adverts'], 'Trust with the media helps in a crisis.'],
+    ['SWOT stands for:', 'Strengths, Weaknesses, Opportunities, Threats', ['Sales, Wages, Outputs, Targets', 'Strategy, Work, Order, Time', 'Style, Words, Order, Tone'], 'A planning tool for analysing a situation.'],
+    ['The RACE model stands for:', 'Research, Action, Communication, Evaluation', ['Reach, Attract, Convert, Earn', 'Report, Advise, Contact, Edit', 'Read, Ask, Check, End'], 'A four-step PR process.'],
+    ['What comes first in a PR plan?', 'Research the situation and the audience', ['Measure the results', 'Write the press release', 'Hold the event'], 'Research decides everything after it.'],
+    ['Social media helps PR because it allows:', 'Two-way engagement with publics', ['No feedback at all', 'Only paid reach', 'Only print coverage'], 'People can respond straight away.'],
+    ['A press conference is best for:', 'A major announcement with many journalists', ['A private chat', 'A personal diary', 'A routine memo'], 'Use it only when the news deserves it.'],
+    ['Reputation is:', 'How publics perceive an organisation', ['Its profit', 'Its logo', 'Its staff number'], 'Reputation is earned over time.']
+  ];
+  var TOPICS = [
+    ['Python', function () { return PR_P(PR_PY)(); }], ['Excel formulas', function () { return PR_P(PR_XF)(); }],
+    ['Office practical windows (Word, PowerPoint, Access, Windows)', prBank(PR_OF)], ['IT basics (diploma and degree)', prBank(PR_IT)],
+    ['Communication Studies', prBank(PR_CM)], ['Public Relations', prBank(PR_PRD)], ['Algebra', function () { return PR_P(PR_AL)(); }], ['French', function () { return PR_P(PR_FR)(); }]
+  ];
+  TOPICS[2][1] = function () { var r = PR_P(PR_OF); return prMk(r[0], '', r[1], r[2], r[3]); };
+  TOPICS[3][1] = function () { var r = PR_P(PR_IT); return prMk(r[0], '', r[1], r[2], r[3]); };
+  TOPICS[4][1] = function () { var r = PR_P(PR_CM); return prMk(r[0], '', r[1], r[2], r[3]); };
+  TOPICS[5][1] = function () { var r = PR_P(PR_PRD); return prMk(r[0], '', r[1], r[2], r[3]); };
+  function prSheetDsl(n) {
+    var L = ['TITLE | Excel worksheet practical', 'COURSE | Practical', 'TIME | ' + (n * 4), 'PASS | 60', 'STRICT | off', 'REVIEW | on', 'RETAKE | on', 'ID | prac-xl-' + Date.now().toString(36), 'INTRO | Type each formula into the highlighted cell. Marks are given for the right result and, where asked, the right function.'];
+    var gens = [
+      function () { var q = PR_R(2, 9), p = PR_R(2, 9) * 5, q2 = PR_R(2, 9), p2 = PR_R(2, 9) * 5; return 'SHEET | Cell D2 should show the total cost for the first item (Qty times Price). Type the formula. | Item ; Qty ; Price ; Total // Soap ; ' + q + ' ; ' + p + ' // Rice ; ' + q2 + ' ; ' + p2 + ' | D2 | ' + (q * p) + ' | uses=B2,C2 | Multiply: =B2*C2.'; },
+      function () { var a = [PR_R(10, 40), PR_R(10, 40), PR_R(10, 40), PR_R(10, 40)]; return 'SHEET | Cell B6 should show the total of all marks. Use a function. | Student ; Mark // Ama ; ' + a[0] + ' // Kofi ; ' + a[1] + ' // Esi ; ' + a[2] + ' // Yaw ; ' + a[3] + ' | B6 | ' + a.reduce(function (x, y) { return x + y; }, 0) + ' | uses=SUM | Use =SUM(B2:B5).'; },
+      function () { var m = PR_R(10, 30), a = [m + 1, m - 1, m + 3, m - 3]; return 'SHEET | Cell B6 should show the average mark. Use a function. | Student ; Mark // Ama ; ' + a[0] + ' // Kofi ; ' + a[1] + ' // Esi ; ' + a[2] + ' // Yaw ; ' + a[3] + ' | B6 | ' + m + ' | uses=AVERAGE | Use =AVERAGE(B2:B5).'; },
+      function () { var a = [PR_R(10, 99), PR_R(10, 99), PR_R(10, 99), PR_R(10, 99)]; return 'SHEET | Cell B6 should show the highest mark. Use a function. | Student ; Mark // Ama ; ' + a[0] + ' // Kofi ; ' + a[1] + ' // Esi ; ' + a[2] + ' // Yaw ; ' + a[3] + ' | B6 | ' + Math.max.apply(null, a) + ' | uses=MAX | Use =MAX(B2:B5).'; },
+      function () { var c = []; for (var i = 0; i < 5; i++) c.push(PR_P(['A', 'B'])); var k = c.filter(function (x) { return x === 'A'; }).length; return 'SHEET | Cell B7 should show how many students are in class A. Use a function. | Name ; Class // Ama ; ' + c[0] + ' // Kofi ; ' + c[1] + ' // Esi ; ' + c[2] + ' // Yaw ; ' + c[3] + ' // Nii ; ' + c[4] + ' | B7 | ' + k + ' | uses=COUNTIF | Use =COUNTIF(B2:B6,"A").'; }
+    ];
+    for (var i = 0; i < n; i++) L.push(PR_P(gens)());
+    return L.join('\n');
+  }
+  window.ER_PRAC = { topics: TOPICS, sheetDsl: prSheetDsl };
+  (function () {
+    var pn = 10, pbody = $('p-body'), pmenu = $('p-menu');
+    function menu() {
+      clear(pmenu); clear(pbody);
+      var hint = h('p', 'hint', 'Pick a topic. Fresh questions every time. Works offline.'); pmenu.appendChild(hint);
+      TOPICS.forEach(function (t) { var b = h('button', 'btn', t[0]); b.style.cssText = 'display:block;width:100%;text-align:left;margin:6px 0'; b.addEventListener('click', function () { run(t); }); pmenu.appendChild(b); });
+      var lbl = h('p', 'hint', 'Questions per set:'); pmenu.appendChild(lbl);
+      var sel = h('select'); [10, 20, 40].forEach(function (n) { var o = h('option', null, String(n)); o.value = n; if (n === pn) o.selected = true; sel.appendChild(o); }); sel.addEventListener('change', function () { pn = +sel.value; }); pmenu.appendChild(sel);
+      var xs = h('button', 'btn primary', 'Excel worksheet practical (type the formulas)'); xs.style.cssText = 'display:block;width:100%;margin-top:12px';
+      xs.addEventListener('click', function () { var d = prSheetDsl(5), p = parseExam(d); if (p.errors.length) { pbody.appendChild(h('p', 'hint bad', 'Could not build the practical: ' + p.errors[0])); return; } useExam(p, d, false); });
+      pmenu.appendChild(xs);
+      var bk = h('button', 'btn', 'Back'); bk.style.marginTop = '10px'; bk.addEventListener('click', function () { show('s-home'); }); pmenu.appendChild(bk);
+    }
+    function run(t) {
+      var seen = {}, qs = [], g = 0; while (qs.length < pn && g++ < pn * 30) { var q = t[1](); var k = q.q + q.code; if (seen[k]) continue; seen[k] = 1; qs.push(q); }
+      var i = 0, score = 0, wrong = []; clear(pmenu);
+      function ask() {
+        clear(pbody);
+        if (i >= qs.length) {
+          var r = h('div'); r.appendChild(h('h2', null, score + ' / ' + qs.length + ' (' + Math.round(100 * score / qs.length) + '%)'));
+          r.appendChild(h('p', null, score / qs.length >= 0.8 ? 'Strong. Raise the count.' : (score / qs.length >= 0.6 ? 'Passable. Go again.' : 'Weak. Repeat this topic until it is above 80%.')));
+          var again = h('button', 'btn primary', 'New set'); again.addEventListener('click', function () { run(t); }); var mb = h('button', 'btn', 'Topics'); mb.style.marginLeft = '8px'; mb.addEventListener('click', menu);
+          r.appendChild(again); r.appendChild(mb);
+          if (wrong.length) { r.appendChild(h('h3', null, 'Missed (' + wrong.length + ')')); wrong.forEach(function (q) { var d = h('div'); d.style.cssText = 'border-left:3px solid var(--warn);padding:4px 10px;margin:8px 0'; var a = h('div', null, q.q); a.style.whiteSpace = 'pre-line'; d.appendChild(a); if (q.code) { var pre = h('pre', null, q.code); d.appendChild(pre); } d.appendChild(h('div', null, 'Answer: ' + q.ans + '. ' + q.exp)); r.appendChild(d); }); }
+          pbody.appendChild(r); return;
+        }
+        var q = qs[i]; pbody.appendChild(h('p', 'hint', t[0] + ' · ' + (i + 1) + ' of ' + qs.length));
+        var qq = h('p', null, q.q); qq.style.cssText = 'white-space:pre-line;font-weight:700'; pbody.appendChild(qq);
+        if (q.code) pbody.appendChild(h('pre', null, q.code));
+        var done = false, box = h('div'); pbody.appendChild(box); var fb = h('div'); pbody.appendChild(fb);
+        q.opts.forEach(function (o) { var b = h('button', 'btn', o); b.style.cssText = 'display:block;width:100%;text-align:left;margin:8px 0';
+          b.addEventListener('click', function () { if (done) return; done = true; var ok = (o === q.ans); if (ok) score++; else wrong.push(q);
+            [].forEach.call(box.children, function (x) { x.disabled = true; if (x.textContent === q.ans) x.style.background = 'var(--ok-soft)'; }); if (!ok) b.style.background = 'var(--warn-soft)';
+            var e = h('div', null, (ok ? 'Correct. ' : 'Answer: ' + q.ans + '. ') + q.exp); e.style.cssText = 'margin:10px 0;padding:8px 10px;border-left:3px solid var(--accent)'; fb.appendChild(e);
+            var nx = h('button', 'btn primary', i + 1 < qs.length ? 'Next' : 'Finish'); nx.addEventListener('click', function () { i++; ask(); }); fb.appendChild(nx); });
+          box.appendChild(b); });
+      }
+      ask();
+    }
+    $('h-prac').addEventListener('click', function () { menu(); show('s-prac'); });
+  })();
+
+  /* ================= my exams ================= */
+  var LIB = [];
+  (function () {
+    var box = $('h-lib'), lm = $('h-libmsg');
+    function say(t, bad) { lm.hidden = false; lm.className = 'hint' + (bad ? ' bad' : ''); lm.textContent = t; }
+    LIB.forEach(function (x) {
+      var row = h('div', null);
+      row.style.cssText = 'display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap';
+      var lab = h('div', null, x.title + ' (' + x.time + ')'); lab.style.cssText = 'flex:1 1 140px;font-weight:600';
+      var go = h('button', 'btn primary', 'Start'), sh = h('button', 'btn', 'Share');
+      go.addEventListener('click', function () {
+        decodeExam(x.code).then(function (text) {
+          var p = parseExam(text);
+          if (p.errors.length) { say('This exam is damaged.', true); return; }
+          lm.hidden = true; useExam(p, text, false);
+        }, function () { say('Could not open this exam.', true); });
+      });
+      sh.addEventListener('click', function () {
+        var msg = x.title + ' exam code (paste it into the Exam Room loader):\n' + x.code;
+        if (navigator.share) { navigator.share({ title: x.title, text: msg }).catch(function () {}); return; }
+        try { navigator.clipboard.writeText(msg).then(function () { say('Code copied. Paste it in a message to your friend.'); }, function () { say('Copy failed. Hold and copy the code from the box above.', true); }); }
+        catch (e) { say('Copy failed on this device.', true); }
+      });
+      row.appendChild(lab); row.appendChild(go); row.appendChild(sh); box.appendChild(row);
+    });
+  })();
+
+  /* ================= shelf (student view) ================= */
+  var SHELF = /*SHELF*/{"practice": true, "items": [{"type": "file", "group": "BGEC101 Communication Skills", "title": "Notes: Weeks 1 to 4", "file": "CommSkills-Notes-Weeks1-4.pdf", "closes": 0}, {"type": "file", "group": "BGEC101 Communication Skills", "title": "Notes: Weeks 4 to 6", "file": "CommSkills-Notes-Weeks4-6.pdf", "closes": 0}, {"type": "file", "group": "BGEC101 Communication Skills", "title": "Notes: Weeks 7 to 11", "file": "CommSkills-Notes-Weeks7-11.pdf", "closes": 0}, {"type": "exam", "group": "BGEC101 Communication Skills", "title": "Weeks 4 to 6 (30 questions)", "code": "EX1.vVlfb9w2En_3pxgYONRG5I3d5nIHG0ZgO25vr22S2psafSpG0mjFmCJVkvJGwH74wwwprda7zt3TvcQrcsj5P_MbZjFf_HILa7ixTQP3j0prDw9Ejx7eQLDw9uDm4-e7e6a4_un25uz0TCg7owoMypp05OD-8_VivMkU1pUZBDKeMkDfUhEyaDtThE5OZVBo7Dz5DDyZQKYgCH1L_mD-YXH3EdbwyWERVEHgKcxggY8Eve0cBNUQoCnBEZZAWNT8y1sDWAVyTARo_Irc7GD-HtaQL6k4Oz07Wb05eXuwmP_KEr45Pfh0dX8Pa3h7enC_uJvfLGANtqoO7m5_n98-8Ic5uLtdXP18G3__evMba1Zb6wlCTVBY56gIo_gzWMMtS2Mr2c9t76HGJwKEYPsXtv03dtERX6DM8htEK3ITDtcbkgysIflrSIWanPymJ3J92oHARkXwyiw7jQ6eyOVwdNdpgjfHs6TygnXFICZnrqVdwp9__glLRxigcopM6Zm3SLKGFXpYg-J_WL2cyMAarvimld3w8l3-hYrg4YtVhkrI-8ghitTqzqGeCvR2FOhDUueDd7ZBMNbBH4giE5o-1GKv3HYBVGC5Ho1diTBPJL9ZHDYt_2baSMHyvn9RyJUK9WDH2WzGPL9hvH_uyMqGq60PIm2tPCw78sGL0DW2rThvYrlky4kBb2ANDztSZHKzsMalI0qS8qKxnYFCW08-cB6rcJ64ZuBt5HDUOvtVNSr0o8Tfn_1tiK_Wtp2OOc5ytta6WbLdtpg5pdC7kgxEaMkVZAIuCV6BrU7a2iEXgpeFJXQk5unM-ZTx0WDfrXhkUUSmBk0PNbrS16qVKKywoPQnWbPCIrqZrcnr5RCPNYuHJbtYPRF0nkqQjEzhJyZkP_u9IXl2Ogr1B664zMGKtOa_P9svNhMJCZ3uQRlRs7HOKLNkOZ3ylIzplB8EfJIvcTj_HYLyk9gv2WvDJpOFDIJdkoSZ7JcWjA1Q1GiWsVQ9j-ck_99H8R9qVdRSf9n3RSzfbLsc2SY2Sq9KQt6PllChB-vGu_lTcSUsqWR1EQqrdbIsG_IdrOEnh02DQRWoRy5c6VMQTtY-WHb_FtmCm8nk-2YfmfLgqUETVHEBNFvO4BM6rbAhE8CR7xry8Dr9Aq9CYH9smWHsR8oPfmsd8SrHdSX2Sz9Yt9jcjt_FgOrFoyun-F45qykEksSRbfEx7wcy-_ZXzgbav6F2NjjnPj0XBS6Fyeuco5vpT6iEFl1QhWo1Dcoe3lPvsGEtC2sf2QyH4GuuhCuxQ7ztXXTQ0pH3zGOL4Ro-IVcX8Yw1uoc1_NiFzlFs0zHPpsdHEXOCI-UzwCZjk2Vc_TIpKMfwCk5e9gqDhi2nRO7BgqOKS62V3R8_Lz7f3SavQGOtAV8rw6kcwKhlLb1hDthAWJF-IugJnQerS964T2njU8cssU-e4AVOYmjQe_ABXZA7_3F-egptMxv6SE1gOSm9GFXsocl7CK7jnMVRfh8wRESDUGOuwrcURw5vVVhtzYBAdP8uCax4f2ltGYPFXUBOBaMs8Nx_0EPb5Vr5mvuttY9-Nh682D65e2D2Io_duz3bDPVzHs8PoimzfRLdSNxs9GSE4CGsLChTUsslxgTIO05ojYHKAUs-M5zEskRKLN2t9T6G4XlkBjlpa5aSqXYide-HuMlt_51PxOOK_25nZZdks8RJ-qN1z9oKmZL5KgOcBGXEVthaH5xt-ae0Uqneg1pXEO2hfGxVwZ5zCJvgbNkVDEa08oGLMhqgr61GE5voGm4luv7i9h8X7jkm6WuhAklpXMO_reKQalrbmRJW1pU-5e8tl1GG1YYoyllZrSN44vP-nHVD71vrAkf2k_I44sWKaKKAOAqazgcu2QG5UwTQhD6cC4UYJ5USwWIp_KMwowYNuscYJqmlxfyR7hwT8H6yETGHi-XT5lotMVjXA2nR3nNXwyTcIOzcwOFDTQbmAswwgo4GTQZNDxU2SvdQqtJ8FyLEbOgwIpxNjCZ1lWfdXjolZShiv738YL17gFNkHobqE2EBm8K6UhnWDY5WNZlj0b5Aw4DAB7GRtmZLxxSxsKot5Azpmx688hx9ykNNjtU63N09hMaWqlIkyqUTa7lqLccGkHgdZeX8NyPa4pYtxjkHFaAkXziVp8IuIZDbfjudOSKh8x1qwVMp6OXSq_e_395dz69-SXe-E0waK9-aFWvin_TJt8XIvo5EGagqAzZYBp3hKp1x8S-IP4PSvKc0SQRNjeyh4mQrObzUqJHfjiAMcSR1BISCClZKa2jSQAtLZ1dQYWAr76E-TNFztcd2w_I2_7g6LZWbdTC2UYyXjtjIx5ud99FJK-sePSNMKTyTDCrQcMt21GpB0DyuQessX7Ptp-hn25KBowUjyrNjTvVScd6yZ-aVtAyPKw4TRiacgpksrmynS2Y0DkWJukZuK2ReOiKwSkal5yc9Dxq7p9gHUz6pRcn3lHxoSFGV8zT6J3X4hFaPpHtuIDlB1elKaU3lxdjeE4RU1Uk0dhZ5DxMBV8DtwiOcvoejzsSrJ-bbxBhI6qxBVfAKvGpaPQKiOBVELs8I0I-7bLXXhfzrazFhomWiAehOiaOJE5GsbDO6HmazDSKMHbgzjsZxQTWtsznmihd2Aycq_wMrP5ryWfgIGC42EhW2kQRmcyoHeeclWNA59RRhy7ySnCoce8lC0xV1JisieYVag1fFYyIVwIBBSeJgQwOgrK1vVUA9jTpPlN5EihCH4xR0LJTA2cijtOkt4mrw7w8Rrfrh9lYa4EsOiH6auOHVHkB_Nbh5RIypw0r9WDyDT0McreEjN1vc7Vo7ZSS22D10Hw3trzfSh6NQpSUvc2lDyFDcunDBpZ8_vTxI7d4wBT4Jl4y6RVC4TyO22HkEAJNKnSDFHSNGHkRS7Ro3mMdInsn4ar7we6VMLVJiBVlNcOkafpvCEZ8qhcAlwbZ5FzLg27zNuFVk0FPI-A3oAmq7Yrx58ezS7ZSYiJSSCctNJjACXotX1vKutObrh5cYU8LlSH3BtK9591KCwqEPwvkSUAdyRmxywe9ClzIb63Ahve0yva1eCINLMLQUSLkZIrnChq5U_HSidZysRE_JgwqVTpiRvmIzG7vZHo_ui-CBUtPX3UU-frJ39-Vw37w2xkK-sW9PYaMVN3-GOrnt4wunmJmRmQmCvGMaVp2JSS5zqIUHfsP6F2f8r2yMnhgU8ei40fslDXdt8W0V9yy-T6m4k4hHos9sNjvmEeS_Zdvhzysue8qndzg3YqnYImWG0_HJQGI8rXNyy6wce-r_ReWb_8nVkoei-Z7yldNSGRNxWagHXfe_jI2c8559X0juo2fINI4mnJnvqdDoML2RzE0g5-xy_G5aGjdvvxYamziOJKy8Rb6ZfzgKE9LfGoMGUa-psvJ_AXsq11EqNzKgOCE8Hl7pnjlCAjqhi8kUnqXyX9imwcl0mhgwbdVxJw22HWuqmU60mwF2MlY-pGGQgac85I6VUeSQPYHK8p4kjzw-zA7-Aw", "closes": 0}, {"type": "exam", "group": "BGEC101 Communication Skills", "title": "Sentence errors practice", "code": "EX1.jVZNc9s2EL3rV7zxKZlRNHYPPTiHjKyorcbNRy2mHp88K3IlIgYBFQtaUUY_vrOgSMuSrPhG4j0s9gtvkU2yv8fYYMousssZ4xB8EHwNlEeTc2_05dvNVBlXf45HF-cXGPmqqp3JKRrvMH0w1kpv-u0q21r6I9CiYhelj1C7d95JH7QIzLrYR2Qn3McyeOdrxZYUyFq2Rqre5HN28wWb7nQIxwEyemCsfR0QTcUgVyAwFWDKS_0S70DzyEFJICcrDoPe5CM2mC04vzi_eCfcyyaf1L3fzntfh9MpNvj9vDfNbiajDBv4-bx3M_53Mr7VH9e7GWfD63Hz_Wn0Dza4LU1ewggI0uZqvg31gyawZCxJhAvEksE_qBpgg6GNpa8XZbeIFQlKCoWi2bHFvxgS68JwAUuRdekKG0wiSkrH1zMfCuMoGrfAyocCb2h7zFvM6gjnUZFxyC3VwoNtBKPSe-HkSO5D4Dx2kbS-6LlaOqw4cEry-hAieQExLwGzHVtDLa-tA1kN5Lt6EemBJfm1bIBHDrPkwuAw-bmvKoIsrcn5Q5OtnCpOqepDPEpGZbo6_Febn4M92vtXcFKX_YLTf8GONl628urq0nLkLs2C7944LuCdXWO27sI5iOxIzbquW5lYdhXcuT2DbRdao-ksyOXaHxpH9BDjFs8J0SdOE6nCB4xdEy8SnvYrNsIG18zLxmNN1NyHCsaBYI3Ey6NGn1W5i7Pp9qQXkNLMI1i1SYt-xxI5FLTGBCt2UYOJya1ZoJD6bJey8EcImT8BTrAy1jZY5UPwq_YaPtl1zMW2bUli4-hlcudUQA61yy1TaCVQ47n2c4PobYE7WmlXlVRs1WSwD_dxdufrFj1rYSFT_GInYkmxWXrOGm4vbNKSJA-1LVAxuYbtg24_oSOdvrdXX2sNP4eJXAkoMKxvOuQQTVrzMjw7BRrpwI-t6mxVRSHlvtEuqy2Ft304H5uNR4SlGVZdtT6kLmiFWLW5n3p2spO35_j7E9gJKInWLjzalw9TsGpu7RD9gmPJodEA57GsXR7rZhT7kOSlHQqvlP3PbJJFP2_ubKvZJT0y5sYZKRu3XibKq3jaBK_hpXbYJV7tkI2gLWfKm2mnR0lyUkYqI0tLOReofGHmhpOO3JJ90HxFr7NSpJ9cCTo7xdODVojD4ChR9L6QtLzZutvaduqeGSg5bbK60lpqFXVvWSVz1-CweQEIreXJRz1_tefZibJrV1ziLEtLVWViZMb9_T1MFBScGzHeJUWp9MW1aXqgokK_U1kqSmdt2kW9c6POVPM42pYHtTNR424GxM6M78QyWTk-4p_PTS3VMD3wkkxzHuugCQ3BPG57hHN96iR8xtYi0I5k7G3YPhZbbkqvImksHUCjvbdXEhcNiZpHVnqs6D__WAYW4Wch6N0d9P4H", "closes": 0}, {"type": "exam", "group": "BGEC101 Communication Skills", "title": "Weeks 7 to 11 (50 questions, typed and MCQ)", "code": "EX1.lVpbc-M2sn73r-g32xVaypyz52yVVVtTHo8345PMZcdOpvYRJFsiIhBgANAapvTjT3XjQlKSHe-TIKLRaDQaX1-Ax_vHX-5gD7embeFhK5Vy8A1x6-Dv4A28eQMXH-V3rOGd0NvLs9vPv359IPp3P93dvvnxDY_rtayEl0ZHBmcPv757jHzvrDXWFdCaWq4lUvNJWIleoitAVF4-4bITzsknLEC0pdz00g9n958ev36GPYTJHfoFPA4dwrpXCoR2O7QOpIbB9BbMTsPO2NoV4BvUYFHU1KJZMZEvzu7fwx7KDVZvfnxztfv71Zs3Z4_3H0nKv_3P2ZebhwfYw__-ePbw-PX-9hH2YNbrs693v93ffaM_-uzr3ePNz3eh_fjvL3fE7j2upUYQ4FB71BXC2opNi9qD0DU4LzyC3xnYicGRRitjLVYeBNTYoa5R-6tKid6NIxewB41Y_-O_YA9KVFtH_PvydxpnLDyhLWEJ2hCXyrSdQo8gaxSwhEpo6nCephfKaIQV_G6kpslZJ0JqiDMuQXgvqib1SZ2FSiQrqJH5U__YS-qGJVhszVPoc31pbC218Mby2luxJcVo3I3K2cPNqKCDpRUgwtJo_HxdC7iNapMeyoHXI_WG_p1YlbFEw2IT0Vw4-sLCe3NKwsXZx9t_wR6-NbJqQJJ4nbBeVrKTQmXZ38IeHhpauOk3jQez5mk6a0qFLW3gYyP1liYza2jMjqZzRkVdTejeYcVCuwm3RtiaeTw3BvZwz3tsvYOd9A0IDVc0GyuQtN8IB9pMzYZVRP2LbL2fRBuYk4X6oUNH4tpeXxk9bhqx28gnBDIm_C5oY4gORdXMbHXdOz6scRyZKHS9rnwf4GFFu9oKcJ2S3G-0GsJet4J1hlEKYYNcBxwv5gyv4f_6mlbfiBoENChqUTVBlzuysGgclZJaVpe8EP4_leJiKsQzHIvnWJ4wlynzt3FRZe9gJxwo4bGAHUIrHS2MOP3Ryz8XJ-mceSXp6pV0C_h2ku6GaHdmPHNJ4Y5PGtZ0nqZqGi3oIQBcYxFPQNyBJWVj-W_Yg8NOWBosNel0ZyazLgPOO286WIHDVlZGTQyIsS2jQMSiyujfyTbI0ujf5MBPu_bwq6NTn2coGL3jFEVGn1ZAp3p3OI_rqwaEo80JOJdM4GY0Uz6RfqrQeLIdS_7p8-xUlOh3iJqt5zq64myde3gv9EbR9MmFwh7-mSB0D_-cn5A9vD_66KART3h4GI2dLWzc0q-4s9Jj2kY1XMM5WZLzPUG_AyWdR7IK4T1q8uBqWMCv2kvFZvUbCX7bCF2hUsbCWmrpGhKoQ0GYuDhPhvCGPNwJdtAzt2X0XM3ErcYDOFnxXwoXub1OttmJXsvv6MA30kVbvobzm1bwiXKy2jIuOC8GrKExLZ7TiZ8SFIcUiwMC6i9eImAcOM2keFYOIrjNtsR2PLPiC2cuE1yFw7qW30cTuPveKfIWu0ZwpHJkgtLNvULkgnXyDzO_EHyRb9gbm8BlCO4hueIaXWVlSU5hZ00SM85X08FvhN7kSIN92jI48OmnVviqobCmricx0xJ8b3UAGpGiBDqxxwubiupQO1kqnMq3gC8UrMawouylqqXeFHBPo2QVgbW0ZosadlLXZpcs6vwhQocAJTqCNm_Iq7fGI1h0KGzVLM6Dbqd-ViyFJmC412StXj5NAhFaRl1jfVWjF3L2_aNkQa-SFiZdXwMuh0ji5HgHJW7IAgjKIuYVgK7DSgqlBoKPtbEgNUWaFDfliFg6wtxeugYEeZtOCdJLVvHampY2549eaj9V_sxmxoGkj50YwjjSLpuG9HlPXDaazjgZI42RfSX0aF4c6NDu0iD606LQ8W-vK4XCwo6PPtnHCemly56rfkGkBfmDoxVCZXpVj9Kg9A1ajh6zXHzeiSdlMRzkuiRZtqQbXdP-CJ2JBB2QzqONBnT9sgG8fy73gD18ORHvnnI0NyEKbdiiOe4sez-JOY89ChtTAhzSoVKopGuv4fzBC61wACW3yEHEWrqmoEbTa0oNdA21lU9H3oPOpiUYWh6NCvFe6udY5S_nSORzN8DJJQeljWlN1xiNjpC-FHrLw7ixh9Lswl-zI9ijNJRjcWrswZEOOCuUFOUHV_0hMwRnes7Z5BZZlTSf61AprKGW6zVa1F4No16_ETzXBl1WJjhv-8r3Ftmw30415SjYXxvbwjK0N1a0rfCyoo2O32UrlbDhL53v9KHjVIM3nBg76DMInuY1HSw9tpytC3bPhB2dkPYoeI6mkZIroVrjPKVApBXFmRRa6Iz3aIdFpMrdkfxFKqY4zesmzjZleUByy2eP6c6hRGUINzR-56DkXCh1_nIU9YpFzWz7UOhXLSVhxD14ImwHcIY8OYY4akO7RWGDeUIL97BjROqUoLkro72QOuJHjjxTBqz4FB2jGmNGOsyAVPKZB6nvYpQWwYYQeVJ4IDGNZW9IYhzWVs5DwWighd6RRK4552OkQ_ZKqcdW6ppz10g7T0vJHj2fFT5FDtzgPEZzVRSJpA4GdMOgTKMcrMDiRhotKBh1hpwfZychmQhfsTK6BiX0phcbAqJO1uQ7CSKT7BxrsSBmPZK-JNQoilvAz7w-qSvV15hFKqJExUSgIspzlSchVUWJjIXKolE4FuHmhzDDe0D1o_joLe_1qQDoKOyBSnAxox0AB44H__PIiQDn-W7oTjDko-zgnjvTqMlkTuyCx84z3ETjjEwlB4BMQ5FtnGO0yl8IwTgjIa8SDZK3xPlsQnw4vQGFwnned6Fm2W8jN038DquxobH3lltS54-VUcr80ZPp7eHDOLDIv3FYkUcVk0HP7LAcvcbbVzrH5ICPyIk2WMHE8wY_-jxrIuTQZep2_1M3Hb3oz4gd4BPagZ0NRdnewA8H5a6faMfWVDFmt0qTJ79KWXJKxN9Z6Tl61TXctGgl4VXa6FRte64ORptbofaWgIAaaCk0aVDQJ95MEmDJDfpdiyf6sAJjN0JLrsqG5p-h-rqOxTRucTdVBujbCrwVTxQg8BzcZji-sri8QgsXQZIiCnJZwJXp7fLKUBcLUgQ5qEc6XF7RpBdJkiILQv0VLq8cwkWUqEgCXRZQm57ypMpoZ7TQHi6yYEWW61SxLIPrMca_5fS12mocyINQvIHO5X3Yw03vyOjlZHP28ECwF1311zlzmeqKlFAGZ0MlqTQHBfaMpiuqmYXJpJsg6zTuGsA17DgH0zNctPL7y3ZD0Y8GUYmaSk2Azonh7dRLSU3q4-oFZazKmK2DSlhUJAllJ501a3QurGk18hJ9Ldke8HuHlXeMW0mhS_7H1wHC1uFGJWYVsxlJ6PmcC7hJM1CWQdgWJphz9I2l2pbp_QK-YottiTYmuKFIcNsI_9OXRzIX0SuGxayddA6TaTw2mKEUOOHgwEXUtcWA9QI6i07yJYR0FKZ8ipg5w0Y2ngls3uv8_d0BJeVXNBNFrITrBM1IgWRVCVK243gVrTPaHQUn4QYLnoyMhfJ4lxW-zMKQlIZ1aENsQZOJVK9MvRzOr_JfixXKJzwgXpuqp22OeSKTWF5lpstCTcsjJ6ZepEEzwWejTsiQ9iuZfMbTeBGSN_ic4eU8blUEP26kX2Vs7klp5U17BwRSJVamRQfv7B0j13HdOWQ0veLgitspIHh-I1IY5g1wwakkJO3IUU8C3RXVvPm6akbNpbTIfkYfF54vWQroXc-BHHuMcoAS1yZea9QGj7OfpMsJ_mU_sI_uYg9Vg9UWLlqjcbjMJC5VfklTvUPHcL5iRca_f05qNLexmGammooJCkV-NZ1wvuZojMV5UkL9JblJJioHTj6WI_UBQQz8T_SEoUdqOERO0sMHql8T1AqoZYBjO4Q0kTKgeyq0U7gGH42uA66-NzyAK9-Hoz5ggD9ojOukD6HZbbQ7zahARWPSWz2y-Wv1fRTaCWK9MbHUWfZ0Z9IKTUAy1-OMDKEMV3_LkfwZCq5LvUhRDsCSHKl2eizMGs5vtj0VgAn0w0ky9Xm6sqI_nCdSf7gBIvLFtFu-ppfEm3TznOPANG-61vxChVDtqXRApyrrVjr44fDMvcKeTYtkamR4zhuFmtKRDmkrxhr3AOflwGWz2pquw3peiOQBo-1GPis-xNDrrabnB8uErbNvFBmE9h4-nuSzgHfDZGZCPE6RE0qE6h_zmPrI2S7SZYFUCspUDa_EFhPkPsb_kQSZKmxYm_drQkCtE53S_cVAPmiHJITl3PsDzfzCBlJERWdeam_JtoP_QluGZKzE4KLlzFW9DQE9lU5jNO5mO6cNmHQBUJuQ1fGNv07fV3SrwzG44kxeURqxBGFjRbGWEcCGMDJzTEVaizFfbPIpZCgiKflZQSyFwl0U8DoyL4j3_IByCfX25tOnz4-04FbUk5XuIZST9lQ545qKDUXFKGtA_5vwh8FtVOQ1VabjewBzUJpNYUx6eBPqk2IIcZf0HKZXFXZelAe3Om3wZqRNzbe4aDuLXsQYZd4dy-wUjtIpiDe-sXrNAY8JRfjOoLcDb4Knm4QKlsxbx3oLgXSSVbogpusQq4bCNFJSqvmXoYRORjOXZSeGBRUyZ0sLnGpUskTL1--CXUSQiyM7luz5Uyg1A9tOcC4MNd0ruukxDF84ByGidFKkzscpUuzIrkrk27oXCcUr6cLhJNQ5QXc7gV0qAErdm96NKEqT_BCneeEIT-99FH7nSvBoVlwVScXpWQ-HR9OXJUfPShI3GTIbvmvhUc-ZGFfjV9PppDsgHuvkS9hY03cxeA2V_iVw6ZQyD13DzlBrD78EOa4PpRB6GK-RLmjyywU85MmvQ931aBKhlNkdypXucy64lnEkxeX42mAUIBfhcxTOtwfjnUFWzUUpfMHqucy3RPkCIrY3VnSUSX8xanDYUhB8X0vTpswpk_xjPulpS8j3JQU3w8hwmgL7eVUsyxJY84XIajJyvsxV5nKwJRYV38_lXZks83rCu5joKHO90LgrYKtxd7kYl3s9n7t4RruXi6y4QztxVJ8S6li4C7ofyjt7_gFFfc73vlCaeiio6byQNsAQd1hO-Fxjdowuk71K6xwmFXgRH75Mq_TBOX9-lYSnn_twoMJF9_Ew0yO86YvQ2e4-iU2PY_F7Fccx2DRWuLCl9CqQmBIU0dXKKt_LdtboXlcyeRgCb66V0MW-Tk_MNHl6fUXeVCio-vCcCLEuifEefptJUZwQojiUoXhGBL7_TlOHwmQb7lyPRKBAM_imvM-_nTzhx_f_1yP0TDQ93-mb6U3twymYDQHC-2y0CY9ceMRxZM3uVNk0vfBC7Qg6KyXsi7v-N0pYg-J625lQ2-QIhFiuoLQS1-HpViX5sSmX3A1FOPzyxMsWc71jRaUfppvYUGfNk6xxYi5c1KrpWp3vceaBCXEJT4TIgNyWywa8jnV6xLyHn7XZhZfFUeyCgokoZBFenZwQlFJ-zDLGB8ms3SQc7bLUT3wvOJ3zoERPr6jJDKjw0vkY_z3EB0pEFqOccBmBOrSjD5eT-mccHjiGcEHlESRMdDensdsejmcn3llT99Xk89xXn2LPD4UTr1V-ahWMPq5lOWV8QvaLzLlIbC9DUE7xXbDZBXw5FA4u0mxFmuoyzjSa0SQP4SDb5IiYYGH2DpYgF6R3s7cjMw2cGLg8DHaTx6CJlvkfEe1TpnAd76oEbKRVVNsQ0JBdhAsI8FSjrUyHC7gLr0juQ47Ez3lTJz9n5PCDmNCjVukXZ_8P", "closes": 0}, {"type": "file", "group": "BGEC113 Environmental Management", "title": "Notes: Weeks 1 to 8", "file": "EnvMgt-Notes-Weeks1-8.pdf", "closes": 0}, {"type": "file", "group": "BGEC113 Environmental Management", "title": "Notes: Week 5 Environmental Economics", "file": "EnvMgt-Notes-Week5.pdf", "closes": 0}, {"type": "file", "group": "BGEC113 Environmental Management", "title": "Notes: Weeks 9 to 13", "file": "EnvMgt-Notes-Weeks9-13.pdf", "closes": 0}, {"type": "exam", "group": "BGEC113 Environmental Management", "title": "Week 5 Environmental Economics (12 questions)", "code": "EX1.dVZNb9s4EL37V8xxF5sEzRbdQ4NFkKRuEGzSZB13cx6TI4kIxVGHpB0D_vGLISXHTdubRFHz9d68meXN8nYOO5iHtRMOPYWEHuaGA_fORHgieoYPs6v7r4tHvXd5Pb86PX3_5v4dBmxJX2aPXy-Xo80r7nsOMAgPJGkLQpGzGIpHQKMDcCEmyfpnPIIeE4lDDyv0GAzNbr4sF_ewgwdBk5whiJROYInPBFvOAsn1BBgsCKEFQtPpU-QA2CQSvQQY4obkZHbzCXawasmcnr4_3nyYLW_uNMg_380eLh4fYQd_vZs9Lhc3V0vYATfNbDH_72b-pC9htpgvL_6Z1-e7q39hB0-dMx24CF_ul8CBgBtIHUHqhAg2uI2QGPpSGDC_qsR5Sc6tMbmIyXGAHSzxpT5yA4ZDzD1JHMuZg0vb4xVGsqNtLR3s4JrXJAUOEGqzn4xdqsF9WNF0zD4CCsFw6PaohPgL61rg9mf2T97WAqEhTFlKNaoD2metuS4FQ2xIcOW8S1vYwQKD5T5Q1BQfyQgZPV5SP7CgbCFHgh1cjHk0CvvopOaRg1uTRFR7R0Avxufo1uUlvfGmiVBoWAyNR1MGF2BdRLvGkBSvffQTKi5C6jCBS9Dj9qPGTT2vCdB74E0giZ0bFIeMgiERFehI1hMQd0raPe7QKBwNSzGwg7mGbakwaGA9DgqBtC6gd4rHDj79wBWDAWKXE3BO9bdWOA9xTNRwlpLNmuSYXgbPLr3BbQuWwbNBvyeAowiJglX6DsKJTAKE2KGQ3SdwPsJxQIuhUL6jvqRFa5ItJM2y3NxCh2uCwCDZU5wONdDUkRMwnfNWKIClQb1r0ZXY9zlFZ7UDxl4qp1ewg1sObWGHGql_UTAErVtTDQQhJtFbLiQSiglcgJhjQhecHqdX_I1nLXPjYqefYpUR5XQAesF-8EqLjz_p11-13oM4o6Z6Mh0GF_tyxjabBKZDaWnsz6vqurqMR_Atc8IKondGc6pMPyh20jZ-DT7hCxgh6xJY1zRarUZYC-BpvYUVGSyFOrhYOWyzGtdTBa1lVt4cKvuKOlw7bbod3GiDG-6H7CPLdkqCA3QofZN9MVD7OOndgb3PI1OHyYBQk4PFlScFjWPB86JiUFMQ2qDYWMPZB3A2ZTNQ7Ym4d6vDYV2Y-0aR9sNFB0eJHgeN9zWwUmT91jjpoyqGJRhIepeKOD_mVXRWFWneND6rqaZw-oGkYel1TMGKgzboFQ7HGOxxNfJbgRHiNibqfx_793P1olJSYyDwKn2lk8l7iEPR5hrAlM3etVDBNrGid40RNhiTRvPI3lkY0Dxjq5zbwa37lp3dX_jCruioNs68dzE6DiOrJjNnQJMfF8Ef_D_FcRMAJ9COK45jfkdFuSY8XVQ6NeQSWdh0FD6OcpEjSWGQd5MG1LOxGNPZMLaJi6DzwPgigG8ER7uqpaI54HEzNVOxXmARSllCvdBzoO3ZAfDac_FAAQ5m2PBdk55Xau65vsKkWwpFYIGBYnLG2RL5BTQuVFV33lOLHjy3Ix4X0OpgKF9VFo8HjyFN30IRDfQwoDyPDLv4QS-0U6WlNPbZdzTSMkOPlo60olaDS53wJgBucHuAoFbjblq0LuuiBXdsyR_BHfwNCzvAH7Cw5gSe1IFlivoKMWmzNCznRTpeJxn3Oj2TuFUepW8xgWa5LxXSaZjqprLQnYAbsGRwWy05m9GPlurGM4yGtGfuFJVpNdQSPFOod0NZA85KyBqbRqmUlu9NjnhO7X7g4SfgW3FrRaVsCRpn63mF_o0sWjLehcKNz-i9_jDw8Kr9VVm1WjE6D00mPy4y18KbMnuC4Z7ABfqWcdyFblUKRn9VRGrDPryaboU3qTtYoOtBSezAlm4VLhhdhrWbKMaylIXXDeRk9j8", "closes": 0}, {"type": "exam", "group": "BGEC113 Environmental Management", "title": "Weeks 1 to 8 (41 questions)", "code": "EX1.dVpdc9y2zr73r8BNp-nM2mO7J02TXnT8ldZtHPu1neYaoiCJxxShl6R2s5398WcAUrta27mJVx8kQRB48OBRHq8fP13BBq780gb2PfmEDm7QY0tyAV-JniKcQGL49eDi9sv9g7x-_sfVxcnJz3DtU-B6NMmyl1e-N83Bw5fzx5dLLYAMx3VM1McFdDYmDmu96bm3JkKF0Zq4gJragDXKMgsY2Lkx_5zeBDTJLm2yFA-uPz_e38IG7oLcNASR0hE84hPBmscAyfYE6GsIhDUQmk5-RfaATaIgLwH6uKJwdHB9CRuoWjInJz8frk4Ofz14vL6RTfz89uDu7OEBNvDL8cHD4_31xSNsgJvm4P7qn-urr3LhD-6vHs_-vsq_by7-DzbwtbOmA24gdRQJbITPt4-AYLgf2IvD8zOgnZcAIyQc2y6B9XogcPI7bOCxI_CYxoAO3lSWh24drUH3097gDdyxs0kewIAhraGnvqIQOzuUSarRuvRskNyPbCwfmtHlNfZfOC8vpS4Q7eyPgGFr1qJMLd7en-wI7p7bYiN4TnNfHBWnnVtO1szXKE6adj-3zHrjxpo-yMYd-hQXgN726KKa0VsTmEOL3sY-wgY-oa8bDn1-bJztMRFs4IFtGRLYPMmbX1HCo-La0jSXpyATb-BsZ2ZP6CM4u7S-PdpNv5jmXkBk6_YnEJ9hpeOnTYtvu3UdOA4dBfHwkkIErHhMsOowQexkWHHFFYbU_RghjqFBQxIfp-9_gA28PZZ_T471z7sT-ffylenfrGR3P8kp5CXenfzwm87sbOq2b2Vf5PO0bvb66fsfjvZiXJ6AZ38YyNMKK0cQKPIYsnEfA8UOdFF1tsMA5Cm0a9jA53KuLYpvP9rYwQYu5CfHaB00IznJiSeC3jpn2WtIrAlDFBgSh4ubxf41GPQSWIFaWUBOd2VTZz0gdGOPHpxtSFBh2sAZ5KPYGiybYS-xjkkC6zrqElTrTOBZBjhuNckKFMk-LrinCE3gXj05dJw4rn3qSGbn8OowbkrwgBjZigcu8g4qmm2inuwYfQ3s3RpGX1Nog97I-fmRuV7AirnWI2vEkRIzJdLgpsTfAprZcexi_pWwPPM7zBa3VBQT1BRNsBXVgFH88ynbv0uzwY1RXGCDhkTZXxyDWiu7XID1iRSyfSuIJ_4uy2zgVvanLtSUFhxEL-bh_OGU53tPzyBa3zqCOJCZMtcm8RzXJXMVBPORy9OyZYXL7ARn_RPVUK3BjylYwRmzNq7MVuK2cbzazwE5jAF6fKKoS_LK52Wr9TwYoo2_a7T4OPaS5Bu4JEW7mK8eKSSLYQ1m9sqdVl75_QbHxCnw0MWfSnrvHo6RII7e2bZLCzAYKvZQW_5m61wG86EnVjvzCwIMmChOu5lbI-6w_cAhoZeQNCgrSKLJyd_IHLpFjfppYSn7mHKYliPcwHkgfIJanFJLKe4xbcOP1L1bb8fsnhTY6Ukn6gfJgjFQQYZHyXQ0WiyNI_Rqq06VxuBnMyWFBcWv_aBOEnJWA_gMnqykVSOhTSHprRTQR6tU5195taK0IvKQVjzjMfqqesB0aH0euR4UqANa36BzJT1vt_mhzqpYsIRs21U8BkmD2awGveR_TvckYLwtFIEHRRCdnYMkpIBvlIqrQKEgtV2bmwzZss_T42Pxx-nbYzA9oCIobOCLIAmcvpWbG_kr7K9c3S4pwNvj43x1ptGhLuowZgjKA3-DNmCMTs5gNsO8vP0YrX-CZvTKH398jfrkYmrV2IdxGJxkcMCVBAsFm4vvQ5Jd76ppwwFoqYWlBE3M4BGEDso5FFyXwfdkyC5LJg-BDcVIEVYYE8E4iOGSuhij7a3DZJeSJAOaDPGXW66khWLaDMRXjc0VdW_bgFXkUJUV5-55SGyeOna97KKhQD5bf_L-3ekH9XtjPdUQx5jQei2xNS3J8TAxv4wCNZy15GuE0xOlMdkbjQ0xQY__5QCt42qfR6ETsJlWFd84qsUZXz5f3YljA2lsyUx_dOgRru7OSi7uDM-mvjsFw6OXBIwQbeup_i3Ps8IIFBNWzsaO6h16smZPKAt85eBqqaa9jVF8xn7eRqh5l7udC5ieuUqC8sr6mEjT8I_A8CcGRz2ch9HXSUNzA39zY-HMe5SXzil4S3DOa0clSx86Ujsx1_wAd0E6iBvrbRS84gY-c1jherL-4TvnIZPU5cyslxO8HYPuij18HBXM3py8__XdTy8C4JKMw6D9j7zy7lRe2R3qm5P370-nUX-vObEcfWLDruTo9ZRKPZFW2CFQFKM8UR0VIYTFCcwH7m3M9EOrvyukpMkWFv6hnEuKBlHKlX1bLXZ2GexpS38-7EXGy5CGDfzFHXpPsRpDCw9j31vth06Pj081lw2v2UBcSy2yY19G_key2HKmwLNh4pSSoTuTBKVOTt5KeA1JaoSCI0JHuFxDw2YU6gGDsO20hkClu50n5i7en8Vvxr-cm0baotOf38-MPDMJTvL1L8fl-j_vj4ut0zbmuVoqW56g4nqtKyrf30tVOW3KcHLBozfWZaQRG_UQdJfP1ttmm2bXPJ8ucS0lxJCjKnNN1ng9PYWzIVgJqrfw1-glRU7gL_SjkJMNnPwCtyZxpdB7nsNOqHMVKSypVlBe5yLDvkzxomuQhljKa6kGjQBuTDRsu76rG2gC9rTi8CSp_kDOabXcc8kzjOfW56jOMG852JRvDIErlwv3AyVNDq7-K95c6uCrJboR05QRW046EcedgR-Et-hC0uRRms2zyOxqYGeFhC6EQjnaghdJ4Ta0AMqLvfQKQkOZ70j99mBrQgc9hidSvLtBvwb6lih4dCqEwAb-tHVNHpQW9Bk95oSYnNOT-krOHU7INAQecugLcYtTAu2vqNHB_UDJyvYWmlYDhYZMmi-3gO9NK7v2vG_xtOm7SeDJ2IHQoBFlSPsv6FCa9YF4EHzllY8pEPaw6hhqW6uIUI2lXcjqlDpQFQGOavBsXYnbu7Fy1kCbO4LP1OJrL-3toCTnGRgWvqXsWNJEmrZQa-swNRtikPU7BvLK2Q6v2KVVzIad3CXXTSZ401kKGZOuToJzA7fWQRysU1J0PgkgGriBSHo1T42QmX0bJ_AfcK0BWQiy8nQRwaameJh5KdPkz-wP6ZvoLVrs8mb9YbBLdIFHzZ79x_NHz0ZXY4LvjJRHzydWsiFEH9AG9aIH-oaSVkdwBhd391lR-v4as51REP1PImjroxJ6803PHCVOFZppZ7FVWq69fklrHj5Rx67Wq4-B6DDYfHE5uyEzOsJaq6rWkcMh8NIq3xHX5XtN7pcn2-cBUK2hFxQw3PejzxhgfZaJajCMUXBR27247zDg5sOLI9br1_NFdb-ALdXrCZSN0pjcl9olJhunGFVGqDYsnh_HDqNbStKp1sK4Vx35rMuO4kE0ueGP5JpDFQkobqXB_TI4k4kz3ZFd3eNga2nFV0mV15xBURkh1qMOM85K7-ef1ZD_H_OOJ8lgYkOJld9zSKodFXz0RnRknaayXFvR67K_VKGYxMraRmH6Ie5qpDR3HS53giZLG5y6wAO35EX7lC57G7EPDmN3iL4-rKS3bTD0EgA9WlloiqLSI-wBxg0Hmreht9rJBhokiVTC3NndTu1rtpG9UKJY_Cc-MIEHUBat0umYIiyppbKYCpY7BUF6RNtYUx7mdla3JXLIh5dopbJHQJOx7WZ0ZoK5pchc-K_17QJkkcPJAWJG_WzHl8_MLxZSnS1PXFr8V1C5DUS-Y9E3WlSJ5vbbuiWZ9bNNgfPPG0odKhX6k5yw0h1t25-AsniyL8Es4OLjhdCDPMsCvMwsJFSexplCs8SBx61DP5Yo1uekvUzMbJVEiGKB2vj0Qp_5kzBt5Y9CQTFu4y4O7FuKudBGxifNxyLS3lPPSwIJnJBD49yxeRJA3UWzvlS4Ui_vRcqEVc2R9BPjst1qtJNtPpPNtr6qHIrKKkjLGqkO1xSgpsGRnK_KZh8v4v6JbE_p68xxU8mQtw1PfUkTbN0KH5P4N-xr1Xcm7QgpcGRxS8B1PIJPHJWFFlsoRfjyj3wB4bHttuXE2Do7SEhSDvCSmTnOH5mhH-Uz0GTnrZE6FtEJrfiHnUHJeYxdVsykpXRDN2ZtzE8bpdINT_LRGHwuSzONfCtQSCsj8lhud2zYl_6EsAEaW5ejV3TAqNvYP5uO0KVuIs2yxaKNJi5Mhcq8Ss2frOa6lEU1snhO_KjBqDJXubzo2FFAxTeiQYCSQz2N9GzjJPaVNxcirHVsM_7Ua2loSVXS6XgN-4S99bi16mjPpkBOdE4xfmaZzNbNbUucl98S1MBOEqUG-jZwFFY-vSLa2pLyBxonzb9CXU7C-Zy_60cZqCVn3pe_P5e_b8vfcyVJNn8n7AllIZEOpGDZSo63NK955Z5mdE2pkbY306Foxo-55SkqusSnc1Qr-nZrkdF6qu0EneeW0ZixH91052pUmXlC8Q08WJd2jYUOmc8hRSt_cqso_gbD8zX0ebZmxsbY-nRYBLVsvkjNL7_BxEE_4UoJAISVCtpZ9L-OgG6F6x2y6b1ATip0-V7CqmxNmufsWw1OHZKtyUvRUrIyOJQOLUrmqhw02IFKggmVVbNhIjSCXpN9Y9oNk1IFYfTcNFsO8000R2ikQDorlMf6CVQlcLSyuRYdVI7FvOlTTk2YumfH-LzQbuAqcPzO6b08YMmuz9Mnjmxm4R7FhMyjpK87zPCVR25tepL2YyuW4OjbNb5KNm8H8ocGRYK0Phf2szZwLt6qJpzNoUyv9-tpyZA_Aq8y7onmHniIgD37Vj7kb8mE1vO5UDpRhqH8L4HJ5Gtf7FlAQuv0AxwGFa--qiTcY609eJx4z1QeLzrqVYenpnFj_kyd0fuRRYHWQpBYalpM-oFNHw2al_I_H0qhc2W-s-2S8u7cHBEMtmtIoEl9lRIzuVKl5LhXkEQch1rwHFvFE-nmSznIZem81I8NXAaq2_zzzklpy7-vvMEh7mLl8sW9SFikdqklh7n7zsw0C-AzAG0DxSitRRBts39G2iU6ZKCnFQxW2fonQiUWekn9oMz6nsRzuoTKDBOn069twbbWZzbtCcPh9oawQ5JsLP5qmVT122lJ-pGpnE3hc-XKxvlhBTqcUd6J1GhZpCZBxCb3vaoRPuv893uNWUXVL5WSwU7Y_La86ud6cmRSsAZq7DMl1bq1ZURCDYVhbemwjaR0agKgyroOw78W8_9AQIfB4h5teUVIuEStpTGF8n99ZCwPRQgGbFT4ka0vZh-RM1c4Ovgf", "closes": 0}, {"type": "file", "group": "BGEC109 French", "title": "French Reader (listen and practise pronunciation)", "file": "French-Reader.html", "closes": 0}, {"type": "file", "group": "BGEC109 French", "title": "Notes: Weeks 2 to 6", "file": "French-Notes-Weeks2-6.pdf", "closes": 0}, {"type": "file", "group": "BGEC109 French", "title": "Notes: Lessons 7 to 9 and partitive articles", "file": "French-Notes-Lessons7-9.pdf", "closes": 0}, {"type": "exam", "group": "BGEC109 French", "title": "Weeks 2 to 6 (44 questions, with read-aloud)", "code": "EX1.hVnNchy3Eb7zKfo2VJm7IRnZselisSiaSahIsizSVvnkas70zkDCAGP87GpVe8or5AVcOZk55JRbjlt5r1Q3MD9c0vJlp7vRQDeA7g8N7M3VzYtL2MCfHZmygRdo6og1wdUJvCV67-EYgoUv9i6-_f7NNSs--8vlxdHhV7sd9q6_f3aTx7oywdkqlkFZ4w-gI-etQQ0VBVTaH8ACW6XXBxBUS4CmggqVXoOzMShDBxBIU9dYQ3tXr27efAsbeO2wDKok8BTmcIPvCdY2unEER1gBYdkw5a0BXARyrARo_IrcfO_qG9jAbU3l0eFXs9Xx7Iu9m6uX7O_Tz_den19fwwa-ONy7vnlzdXEDG7CLxd6byx-uLt8yY_beXN6c_-0y0S8vvoMN_NWuoLJiw-MaiivAFo4PYU3oPFhdFaBMXqgz2MBzAh-Vh6UydWC35iwsUO1IdtTM9o76hgXu9n82bl705AGXVjlYWAdY0zx7-rZRZQOeTCBTEqi8QeRlFT3pBdyuwWBL2c-2wK4jrQkuvZo6tStm70cVcS-z57sjfSYGepcubNtpCnQCl9z4008_Qd0gz9UY4v7kYZNsbsBbE0TEv7yN238FRyegNPwBZHDyYZwsBlAeQkOwoFYZZQjsAgrFS6PIFDzJnqGB3v46YdiLKcMewwZmigzcUmlb8sIY-l2zwdZWo_Jitmc8TZgpPZKUd3fG0sEmq9_f1pV1FSxU8CeyirxIAcEgpx9qFbZ3wJa_i7JQicgfn755t15Nuyg_zOIAvIWfpfsnLW__WROgn4X40KCmZEuNDsg-_r0mNtWiL6Oe2uot_WgjtEQc75xS5EBTGaIjN89edM4aG02fitFLEIfI28d2ljZ6Sdu8hz8w32-UdS1q-dyfmvJQWueoDCmX4J295WGvtCxwNEDGk6oNmjAf5Q-E-LieLu6LeZ_PBbEksg-SQQj4njwYC-iCKjXB_kqFBi4KHiNPFqJ50vtePCcIBJ3b3kmyw_kaC2gJjT-BDbygAO0k_bkZ9oOsG5tccKhXT9hNhjJuZbJzxKNBuxak2EjDfQwZ8_2eeeVBmbTGX8M7Sltxrzk1zh8i6sqpQPDHI9lLx-qzaAYaJvSMwr0mCqmV4-taq4p8HizhZmrmM-Oe_r6x0Ky7hsbV3MF3jheGdjg-PPyS3UrjNVExKlUUP0DJyzQVtIpTIEsSI_Is4XD8kU-Lk6n6Z2Bie8tHVvLjHFa2RcNO-JMBiTnjNMHn8C4qwzFktnfpl9KHg97g9t_B9UhyXlUwoxzQMuZvBT1Pr-VTtBUYanGg-IjJZGqH_TRerZx-kuPgGS2sI0BY2hVpidLWmgMI_OPtYLa4tgYWbvurowJKNBKqJ5Kseg0N456zoSE3iMhNRKEhNeWnHazbUeZwuGkIOus9ea-WBFg74ujgnOLdZRg5AGODcHZlxj34TXSvt3dme-cofhB8H1macp4Kf58fOZVZOV84Cgas54bfd4BMUDoZF5IGakKOrX0wvCB0ho_9htCFKYJIeJXbO61uMaDivRkgRIDBK1PL2MK16JyiqmcRfIgVyYEtglvrTI6Li8mg_WQ8tikkW0ppubIt7QRma02Q8CzQbv8bZLLnnZNpPY96DRv4tgz2Vjb6PNZxKBRwyVqnSfuAc0VrCnAq3Q7Aci9HcNr3H9bhRrWqIqng7i25kmUI0jqjnhxEPZGy8EKS7h2VQS05cTSXqWsgUylT89AzYoThiCsbNGPBVrxA8P_7R3RQEWdfm1KET8p1yo9SNiAgI9gGShu9koqldmiqmejnjeagbyULCg9eeT5lZCDAaMaNf0GwUNqLQWuShYnFZAE2OV1hA13-GlpShH1DXUOrHgFeriHKCJ7zPdtLY3wKc15ZRqsOGZl9Kvv6qlCq3VdygHyiuW_9ZONjXb8RxzsdHWoBguHw9WNMCN6UjdKVIzOp7nNUaIoOyCyQTSTWZ36HTc1-twfHy-vRhZPUZ7CfVifHAqdKYdJ6JYlv7AoC44SI2SPlGXyrBJ6SZH2hJQb8RIVbb21oJipsYgh8Tvqo0T3oOIw9qE40UK9w7ft1TQEp0ziAZfrIEvBaJ-s1mYqc7_Out_obZ3LxlgAdq30oYD_dK8Grj_TkrI8Wb1sGU68-DAGES2vuS_jisiuTGMmC8_HOYcZBR9Dka1DsjzKuKOQ4lwz2u-iJw6EkRcjK5qT0otDgkkSYlbxoYZ-4eQybwP_Rzp8aP0Ei3xBP-V7P-hMAGPJj4rIjjQm9Mrb0KbQZkmm_Hc0tkElGgT5Nclhf9blyMPTjjXvQdQ5vBousUGhM7wWaigfIwRHSl-krLtEsoH8vYn4ZyAX7AlXI9xdoKDqaXk-SgHyYKT3IIVDb-an0wra3fPerKLedTdDV5yqTD1SsURkfoHjM8DCDIt8DpA6UJp-iplX3Tls58r88-ePhhDn6fMI8HZk_JTUO1X4oOIUG9QI6HK_HOxkkQ0gFVLRWmXRLnbolUq40f47oguB9XEx87sWPTWVH-8FQCXSFI8e7x_CxW_F8BQ08PYQqgufAVQaOn86a_vWH3c0aGzgaqOOjgTrsqYtcAh8dC1xxlNCSjDL1rknucnh4__WmVZWSj8n1vY0fqZ_ZBqLpYynFxcukd8r9jKqb8HUa4RSMtQb2j46heTK95HIVxdkb4MuT4-NcpJcavU-yw8N51hNkJwOOAjouPba_gC5641xFLZGfeTaAERxJuqe4uBw6nYLG8MhjDL_YpNeY7S9QqQ95gnPY95xqseyzW0jfU9YMpIBUovIOP-crTcs_SfzQquAtGzWWCxD2mE0uuE5kawzP9DERQaz2gL2BRXobukjCAaGzwqMzzNPTRTRqSc7zg8cc9lHrNLklevlV6SNvCGKEN1a0TuQ2i2p6Nkd-xjA1WeOlbuJLZyCTkgsNEBf2GH06mAO8J-pyCWwXAWrwNpoqtfHF2TlKB64ybFSuyn5oHk7UxDpaaPrAAZTrL_bEAVaVF8NyH5tNFmQCA53VKpBeJ-y04DtCIV46eMWpuc6vgks-1Dp0mt8pfoGX89ycX_-k5YFUbhO7wqWNleP1fWS0A_CF0vmtQPMFdj4G0tCR-4rf6WGBPeMDwVq41dOyNr2VVAQa2ZiQP0cFZxOYfduQS3XE2sazHgfkbZkthSSyUqui1srUZ3kFra6m_QRhwFFJHT-lKR94TXmTp5EiDoRAHxmXH8524thrTegJNKFsbGYbtspxo1PJ34vR1BC7UeCoI-zD9nsu1XIcdDEEvoCgTIeRt3E21k3v4o0cq6ZS6T1QrpmoWnKFwFLxTi4G7OC7JE-ZIsyEZPlA57i8MgtlFB_v8Jk8Zn49dssHumo7cgsqw6fc6WxklMgOKd07pDRwEwpEZ8ZhpimOUueSjrwSBWqTbJa8CuPTS14hfnuRy7FslKOWXKloXsA51Nby_w-dXmcfznvUlcpR6-1_4GyIXr4BQOeUvHFfGr72Cfqk4NnRgdP0D4YjWJHmV4H53v8B", "closes": 0}, {"type": "file", "group": "BSIT103 Algebra", "title": "Notes: Weeks 1 to 5", "file": "Algebra-Notes-Weeks1-5.pdf", "closes": 0}, {"type": "exam", "group": "BSIT103 Algebra", "title": "Weeks 1 to 5 (45 questions)", "code": "EX1.jVnNjhvHEb7vU1ROS0ajNYc_isxgIZCrjUTE2lV26QhGYAHNmR6yszPd1HQPf2IKSGR5s74uYDjXAAYCGz7lEgS5yQ-Qd-CTxFXdPTPkykkunJ6e6u7qqq9-OR6NPzqFDQzSKZ_kDEZ9eMH5lYYQjILewcn5xxeXSDC8HI3DVqciPLj8eDh2qy-50QHkPGVGKKkDSAoZueE8VyrRAWiTF5Epcq4DmOaqmOsAZipTmcrnM6EzJOV5Vhi7x8HobHxxDht4nrPIiIiD5uYIxuyKw1oVORiRcWAyhpyzGDiLZjjSSgJLDM-RCJjUS54fHYwewwYmWpiw1bm_DO_3DsajZ8h4r3XwfHB5CRt40Dq4HF-MTsawAZUkBxenvx2dvsAXeXBxOh78-tSOn538BjYwSmAz2MAxdPASS8iYXIMuJpobDbHiGgYwYwv-CHeGDTyEDXwIG-igJGEDm-eNQRPXt19K-u3AMTw8crsP4Bg-C4P26wCGOFwF6-APr4_gqT9J5THPeQxzJnINLOcgJAzgh69h6E_s1U4d4In2M52JIzzwgT_wxYxLEBrMjO_sDQ0WwKQJ_FXBUgREYxIAaz4iwCzZWsMGzviC524PGjLSysSxZfiU50h3LtM1LPEgBscwgQ2gUs7xNMiYMUgl5O7V9gUSdIJu0PNioZfgQfCL10fwYsYM3mAA25tvrRRIgu4ZVLQ4Y7fBkZs5QZ1K5IETbuGYZMFTnnFpNEQqy5RECUyUmZViE2ZGdJplHAZ072EAyxovt44Xf7LnqeIAuXNfERmPRZLwnMuIwxXnc13uRhqeFAakMvgy9Fw85vBM5VMmDzWkbAnaMMM1NPD472DYfBlZ_ek-SvJlZCX0MirfvvNv9osb3brRBp4XeibklG4aqWxuhQJCahFz0Es217QLXn97822lNO8QIMlVBgMU3xCE5cPCh5WeAjYwnpGRg2N8b8ZxVtoZqMRB3kHpwrsfQh5Zokrej6cXMxGh5nLO0T_NeW4E15Chc2EV20yi5MSCpaQPP48KPUmV5nEATGsVCWbEggeEEvJfC054-j2CCT_oIi_HE-GGxHKS8pUlWWcZN7mIAjA5k1r4XWIujTDrAIRcID4DiFKli5w72J6-h0MNep4KA4ykJ6RREKVMa15KACVb3vMQTZ-lKc_BzJg8BCVhztU85U5bJZ-4suJOoUlv4NKzTvp5r8gcuEeost3DYGjNxr6cBIgyeZfq5AjO1ETF6_0PZsYzzdMFhhXcSJCxoI2UEvV3PpfOF7wO4AIdSCMMwmbQaAftZtDoBJ1m0Ahp3A7CJjkVhIkDyNr69QtImEgRAmdK8r477yeQsie6uqDGdSUPyCJSh8iZSuP_xrPlsFPjEF11VmgDEw4sjnkMicorHAmzRoYbnSBs4rPtnnhlfIb2-diO200SJB2B-0TcUniWPpbosiMlp3lBt81UjHEQ3YMssgnPIexCigYlpHUaiD3E0e9an-JvSL9t-u186nAcduEYuj983YF70MZkImOCTmpXDqV0FnTZKQqPAr-Q88LgAeOlAlWYeWEw5JyuWGTSNSjJ3SyprRqPve92M0wDhrA1KDPjud3WQfdccvceMYnwmishDbo0U53pOU0arAnHkDQmTdj--dZFvJjrKBcTvuP2jHXv_brDQKiUHgPFo6Q2TBon_ERIHjvUVGsyzqTGq9436r6SfNfXlQkZpSXel-hHO1t4e67OdjOIzWqHDQxLH1afRfwMlZnVmCAkKfQ_6JMl5zGPKyGtUEgr1DfRTe1EZ1WF88Z0e_OXpNlYUc7RsbRu0PMDTHf8E5E0mM_TNSSQiFybPm6Ly2hrN6x7QScKjBWOozYShU4ptCJsftC2Y4yL7q3t3hC7HzTsoqZDy6VKFxzW1WZojyvn3DBieg7msL2-hVd414Sl2kkc06Q-fUVvlxdWjjUq98m-lN-I0ukA5e1pywlHQO7GvsxzngnNPahTzKVRW25tpGSUFloouQsnyjFsFqAhVVMRsTRdVz6QDMPdDTX3iobzH3l5972dfvf9K3v9m7_BK5p_5ebnDkpjSjekydlcOU_JbNYwY7pKu0xemBksWFrwulojVen1UCRA-W0sFkKLScphsoau1QZ94AsuD70ZOmKUx08uwI-4aI-epnap9rao6Pdo79BVRKjgO59P9i9qE7G5hUMpCoXxa8GtDN79_T0Hu7uTKjnTgmvSXqF5n3xPgXkxXzFM_KwzKlVi0zZSgGHIm8K7beCEaa4pi8hFxrUziufISB-8MlQcOy4sWyqOa1xrLKsO0Q1zK0mY5hwTW-OLikMq8ZaqSOOKWeQtFj6jfCxyHhlbgsJSWNcE1V0GEP2P6ynLnrMZrQssOu-wAmfOtM-c53AUeRXG-f5RKG2piukMhR0LPbfSsSmu5RhPJXfvRT1waLfCxvdCCtQ-S6FxiD6Gpelhs2ae1pROj6ZHcHhKoY1U4uR9SMmMBmaqKGsN3AVyTG32GTcKDvndrR658hYLTnSPocNoGwksJSIT0VYGdGmx6KUYMYkZzDIXxiDsyRzbVyRTGtANK_or2MAVaefKBQaK1HGMR9p1_qiRhsb27VcBuuwmZdA8tklcHzrkx3s_xujtzW3b262QsH37FWzgEwLwJ5hgTta1hF-YtS9rkS-6iRWbLn2sFnKa3lE9YlvXMlXLzq4CMOe0OaTQcHY-rlcaVH_HsUfFsyI1Yp6KyOec5TfKzCiiTwy1UaxVYCh7aC_dpEcbjiGk4tJON3p2GqNhbydYumrEV8ZWI_44hSL7xrlRVNn25hYfLZctA18JTZkZAoPBPWjBMbAqvyt7RNZYXaET7AkdYYQo8Lw0fFUsecS1ZrlI12WG0yQM96lJlQlqPKHIlFQCc6gnbmIw4algEjzBcGcBBhypyhN_6chYqhV984dVKqQ6pbF9-00AP3zdJO6YXfWIjq98h8vIpIKspscqR7NA_AYxvAeYnakaPOz8Hs8Okr9CpHpD3s1-2s6XTjiEH5TuYCTpGts3nwdwb_vm82awvy6sKbzlnEDbwSwku9x--VdoQYPQuJN7JdjIc7JcCZVR6d535TVpviqpbQ1cVsNU11ufXEGjLKN3SCNFzYDarmx3kdivsXUtLbbb-pR4j_6K55KnDtAndV7Jv69MzqhEtEk71YmsjrS6MOyNVFLvPEHXqX_75hoarG7XD5pO7m0nc0x_uw663QBrqFbfVZR-oYacmyKnRlarfvaUS3Q3KqeeiTvP6SIkg-vRSTjqlnP2ZF8jYJzx_TLfeIEHfmvudt0P8U9tjNHFxOJAJSQkYnjBHTgK7ftPJR2FX0wAql2kkvd5Nrceou88zIRKr3vAYGOpKJyijWyeYjN082RDlOjvJrC9uYGn4AIpYPPTTfmUFBtxNvksWUxUnhHbk-2f_vXun3ZBXbix0EbIyHggqgSeYinfCrqvS_XeuNjhNfrQadOHUaIOsBmA_c_P2sEDfHSw-emOGq7hIzbNmZwiwqEUp1VE-NDn-ORudiVOJH2Ho57D0ocOSz3b-PC5bMwhrHWqyz1siLeHoUopVSdbXkepa3mIhWCpDQb3vR2gpZU6IRBRboHKvBNtPJYweAagle--oB92-1Wc1f9cAM2M0IngxFHSYD-f2AKdNQkjZcnO9j-_-wdV8epO93qHCqtUJLMwGWHKyTXPF9xixQnJh_TdSJ-xOTl4rH5s-LTxfvcCBfVCvCE_qurn7qoat_bL6vJ1e3O7ckhKGi2qckmAph7UXSjxvMd1EDtPh1Uy9Ov8bt98EUDSkLin9Uy9wHmmz1rY1e7Z6GVJ7cAhS-LdNTkjDErUq1mWdQnzAZGiTK-WNApdyYUIdyTlOiqEiv5Os-L_6nXUmi2Ixiew_fILeOraK2XVWWUqVjGxa9sbkCzje41m236v_l3B-1xu37xFLYZoamHbWXu76yDU_RmqqFvXQO3fMWiE0G42OtD1QQCTXvwvRlDjioxIkqFh3lFf6f7rsBLCOiMuIuqlYxuLOoa-9tE_dfi__9iHcHt92w6gvb2-7QTQ2V7fhgF0t9e3vQB62-vbLu7vEnlqo3iGMeW0r9BpNqrXDn7f-epph5S2pKla2mafdwaFNCJFD2BjGuGI9GNYbo4O_gM", "closes": 0}, {"type": "file", "group": "BGEC107 / BSIT101 Python, Word, PowerPoint, Excel", "title": "Notes: Python basics complete guide", "file": "Python-Basics-Guide.pdf", "closes": 0}, {"type": "file", "group": "BGEC107 / BSIT101 Python, Word, PowerPoint, Excel", "title": "Notes: Python if / elif / else", "file": "Python-Decisions-Notes.pdf", "closes": 0}, {"type": "file", "group": "BGEC107 / BSIT101 Python, Word, PowerPoint, Excel", "title": "Notes: Microsoft Word", "file": "Word-Notes.pdf", "closes": 0}, {"type": "file", "group": "BGEC107 / BSIT101 Python, Word, PowerPoint, Excel", "title": "Notes: Microsoft PowerPoint", "file": "PowerPoint-Notes.pdf", "closes": 0}, {"type": "file", "group": "BGEC107 / BSIT101 Python, Word, PowerPoint, Excel", "title": "Excel practice set 1", "file": "Excel-Practice-Set-1.pdf", "closes": 0}, {"type": "exam", "group": "BGEC107 / BSIT101 Python, Word, PowerPoint, Excel", "title": "Python full (37 questions)", "code": "EX1.jVhtb9s4Ev6eXzHAYWE7dVw7L927FIfAdd09o5s0F7vdA4oioKWRzTVFaknKtgD9-MMMKdlOisMBiS3xZTgcPvPMQy9mi9-nUMMH4WQCj5VfG30Ln0qlYLoX-dnky9enOQ-Yzxaj4Qjewkx7a9Iy8dJo8AZmi7P51w-LaGhRFej6YAq0whvr-uC8lXrl-qCMKVwfEqMU8mzXh6zUzSNay-O1yKVenc0eFk9foIZHKxIvEwSHfgALsUGoTGnByxxB6BQsihRQJGt6ckaDyDxaGgRCux3awdnsI9RQVBdZqdTF6GwxuydXr4dnj-P5HGp4NzybL55mkwXUYLLs7Gn6bTb9g1702dN0Mf48Dc_3k39DDX-sZbJuPQe3NjsHpvRF6YFCskZwiUXUd1CD1EXpuz1a30odnnxVID8o1Pz94ajboU5bc96wudKhfd-aspig3KID6QfRpaZLqJ2oHFj0pdUOduwpLUeuOG-h63HvezzDQw2ZMoK-l8YoqGEMNUyM3qL1sJN-DcElY8PAbg-WmBmLkBqpV5ALv3aDNirCg3RhH5jexQ11bjrwBjo3HVp0NIQapnTOUMMN3NAnfdDxvIE_jdSugctLsxQG2giYDH4dDO_aLdCuXm1kwptJMZG5UFAYGpqLDToQYejg5CwltW-FkilshZViqZBgyFG71OlzoUSCUMOqEM-Xw8t3dIbGC3WRITqoIVHCuXiODyJHB4nQ2nhwXjShFJDKlfSEf-2F1NQg3LpP0V0iCNhgtTM2feXZzkrvUYPU4LTY4HMiHHuWSev8M_kJNXyil4fwnB09f5o9zRcXD2NGPJ3vwQYZV2aHll9obcdngGnwuNQpWpcYi-1pfKgiR9AutqgpAfpx-5o3Xjq8PV2lhq-Pj9On58mYiWSDS7G8iD2PwiVCTcILoWA6WA1g7ssUtX_ChOIB3-KROE73ljFoqaN1TuMWSAScrxTvs3SYQmYs-e280N7dvVw-ETk2z8Hj-cP487Tx-xApo1UVMcbu3o__8zxeLKb3j4t548V4hX0Qq8BQ49-mICzHZUHkQCfT4ozaLCKkMsvQovZtl-MTm1fai32TNF_00VSy7XemQU6DwHhCklDo8MKhdtLLLb5MqV_h7Vu4pDhc0f-AMvGasjQi5e1bGpUpYyykciudNPq1jV8OJoatmVE8zl9gxUxF2WsxF5Ig9dLGJZyfwxUZece0UMPfoYZ_xBCfnzOrmN3PJr6BKziHa85TWn1E_l9ex-kUjPtSeVkomQgm68hfIk2lf7md1KCDjlgmHTiHK_acDFNL-OvEt6vOEY1RA8T_TozcOLIYFymCLXEVrtCCxQKFP6buZjOdcGyd78Pbqx-8LjXwks33YxW_fCfGdwxOUW2UOlFlGgMdSIfAgfujZtQvuCURGh6-LIh9krXQK0xj6UwscrTueAUlnQ90KjnxhK341ZcFw3dMlTke1oLaQp5GHifgg8zz0hNkXzjQKgFYCwfaQFqGo4o2tAFjU7TkSHQjrNWsHcifznmO3sEGsYBSy79KBOkxd5yrzaL_MjtIDQsD1gzieEdboUpKzQxVxfRnSg8CPmPFB00epIMV-m5ngxUXs_Q7P_7gng1SUNLuBqteBAGP7rW1-MFohK6xtCxmolS-B7s1Br1A06WDXDon9eo1Ki0dT3fUh5seFKy-GJqjPlz24aoP133Om2H_qIky4bjzpOdjw0XeFHHv0jV4aXEyJgWhkJUbePJG4xZtLKXSO6LTkEnwSSguKbcBEsxaQdNxg8WktE5uERKhWGtQUmRSSx_t06jE5IXFNTGW0RFTc3JRxio68Va9mbwO0NKi2EBqKCrzjSxcI5007j1YU-qUcnZPPlMzryjzHFMpPDKfT0l3UV9hzcqKHGp4Qs6loykBbFTCpSa8_Hypxj9RFKhTUlBU7gnBHJ2UBJ4OEAXhm-xsunKhqwhfciE3DYMq4XyYVMPctH41-VnDV4eAex_WpGp3MHWaeTZaJWYie8uKT5OBQCEsTMHCNEXFQsuhDdI1TOTHj-04SlUaSQW5MI7x0C6o4Z_wfTTsw-WwD1fDPlwPf7wHPaCpox49xSjdDHvvo2jUZP9k0s2Q8uz7wUbbNPpfTT8ihsJi7bYvh6fhiAU0am8RE2Ipkg1k1uQkGqPquGuUOseCMptkIcG6hkqiSht1QDD5I9JIHEiH1d4aQl0kUjgkW1vYmYAxpcDLFI-Wj_n1u0mECrAT_tBZw2_KLIUCStJqt0aLMauC5uGXZq8BMTMPqXR0AsK6Ax-1Jikgh0uG73J57IEV0iG7Qve9phSS5GyeZzrFVrV8o3g2L4SbJ7lae9bzfdhZo1ecUqjbqviVeDAUzhT3YZ-c6KSqcU-Ql01OhViSMw1b_9--TA4VzmRwFbOOilGLYyZVhvjlKWiWyiQbSIRP1iGTAtk5c0IirdOJFW7N15YMBoMBoGKl6W0VXvcJFnwlM5YbpOb8C4NbqLG-I0hJt6kgMSnVfjbCYpBlliuMdtwejJ66nRGh5zRRENlE7iL6aaoeWkHRD9qHFceOPy1_7huRQ60W-WoUiIgsv-dhnANUY1_QjvPCY04aVxmRUr3xVoA3RjlwZbIG4fhSGW53XIughpKxUPMc6sgLY_3xfSG20MxmvU_0E4Er2LfIsEEWmYxRo5Hv7bdN1WGnTnLw9JgD0WqEJSpDssab4zpnSxXvBXR8hytKQFgU5KWjoqnpahPEqNTOkxAxGSwtufq6rv2NFIvU0QTF5T5eYyPtz0OBEkeb-Ci3kkSfLvMlWnJixgGiUblJS97c8UVhpemO16CHY9Ts9yf3ZGVWMglgv4sqogG7LbWDZRkzEkTM7fAzDPke9A0JP6arMSueApU_oqV76XJOqpSjsiFhFxA3PxIVLkgX6QND21JrqVfvj71zFDtt_E_UgjGq2-n0oEtpmxe-inK116r-hS0pTKzaDmI_iJwIPZ7HpcJBd9iHTqcP33_0eU4PElNqT4DmOY0PC84T29TxiEbHNwC6BxBT3cYL1MUo3qmIpLHg2hQANSHb4X4bTt9DW9FmGp6fSVY9P3cdqox_UMNeH-gFLGYECW-ay2i4uzMphAaz_BMTD0vkg4qFKHS14Fkcl4j4A8SH4Kii4-Jf46Ih1uQkLsxOQyq8GJz9Fw", "closes": 0}, {"type": "exam", "group": "BGEC107 / BSIT101 Python, Word, PowerPoint, Excel", "title": "Python if / elif / else (20 questions)", "code": "EX1.bVdbU-s4En7nV3znYStQy8k4zDKwQKACZGZSe24LOTu1j4rdibU4kkeSCd7yj5_qlhwSOC_E6talL19_3cxn809TdPjWhtIa3FOuvbbGX0Avj0FV_Ovp4O7r94dH3nn7OJuPshF-wswEZ4smD9oaBIvZ_ODx--083bh__hi2JqeCdf4Y2hRkguJzxwhO1f5g9mX-8JXtcCoPOid4CkPM1ROhtY1D0GuCMgUcqQKk8pK_vDVQy0CON0EZvyE3PJjdo0Pdfix6Zz6ODuazz2zUyenBt8njIzr8kh08zh9md3N0sMvlwcP0P7PpH7wwBw_T-eRf0_j9-e7f6PBHqfMST9RurCsQyAcPBUMb5NYUWiJgTdViU5IBPZNrdzRqYZ8JOmCjPH5VlacbdBIW-dHLtJKPwDd0uO1Va1LGYyC79XIwjOdK5WHs6xvDraEqQHvUTptAxQ1eMMbZJfQSL7jG6UXUHA4mg6N4P4t_3opvRexpK7gbHKHDJFk0iebx510Sn_G1_OTcNXQMbzGJZ73kK5QER16M8k-6rqkY7gW10oaQq8YTh_SxNUG9TJ2z7kZAxA6MMcou-tWHvdX13qpf3IttXptVRRhDea9Xxg9xZ9e1cpphY4gKj_F435gepH3UjQ2gPxtVIdgBG3R1jQ7jD-jYjg7XVykSqX7Eiw_bS9WKnx-MzgcxbnopIjb6_ALD4TDmq1R1TcbfCP4lcpOiqQI6zNuaJBivqs_ayHInUtvk-OC0WSFXhg1fEHJxmApsdCgZsc16QW6I7wwmEw61qZtweHTUG_y73WCtTBuhsahs_uSxVi2WtqrsBqoPql6ytRPTpiu5qPOqKfh5Yw0D-0v8mb6oPFQt4moSsLY-IJSOKCHov7Zhk5GXShso_94CBjtR8QodTvVpdrGFdYbf9ao87hE9Zi2mnLhIP_hkN8P3xdHJMXSsFotDyQ508WgC0mkWX9Cpdi95EV9IqN_HkG_XC1th3fgAMkVig54OpSjEJAY-m3CJDkN0YOAeJzjNS85dxazCyJAqklj0T81MgtwxNuwVc11BHptoQlCB1sRwWVBlzYrpWQn-5BZ-9q5xVYuFUzl5uXDLyen9nu3Yhw6PtNZikU9o20X8HqE3vlFV1eIf8DVf3ptsMGai0UuYPSZa6NXgKNZHkpApBkdQQdyuaBmwVm6lzQ8zGM1b6FX6KxdF4Ws-J8knT8yY8TjfY5vgdUGv8RUC0wGq2qjWwzVma_9auSePMc5PxYm4vBYcrJwqaDz4prwfJNbutedb7b32QRvploNhclVUR_Cl3Xghrtc9HGLlffRnX_5FrV9ZgfdEoLKDS-18EFByak1eYqONvxQHxbAf0TDjx5LHGa7GOAM9q6pRgRAsB1hAL0TfxYvfcg8D9hOJqcrAusSYkRDIx-WbGukByvbk1jnKw7YnSuUsKHEOFVi0UDvtlHmHM8CcQS_aB2E32wSG-G5XZeLKLQ8OMiMk1TTVY2oBKqAi5YMQVGrGt70psVi5ah1hYQN3CLZBVZdxg-HqRlBP0r12Wr4p5GmPSvnQO187Hm3GGJ1E7roaZRnuSlJ1IoerkyzDr0q7fv0zb7A-VG1PZM1L49ohvjahbsKF5EdLFviafimgiec4OXImlcHoRHiLG0RjCnIYZZmgPuzDR_ukP8my3n4mgMZxS3NUDMSFXjTG4IGKAR6DraOlv9ldK0WefsS63-w7IInoXnbFPvbarhkmytNHT8broJ_jpMGdLfny8CNAm2aNv-GErctkarsRNYWSnCiZAorivdDQSvEr7zX0LOPZG-n_ydntTORorbSEzi6RJfAV-llLd1y0OEnjBd-1XxdxsgzsgBIO4csXFDZEBmeZwOrsn7G0vH6W_nGW4SruvWJdFIyTZBxFshizJtgdid69dI_WFZeejy2Zip1MXL4-Hrn_arzTk1QkO9TOrpxax7FDL3-K_wik5lTapiq4wNlbKiLobhKBlXpVUhoQfGmrAofn2VFSMh3s6063OsFc4jyZTC5hHSchIsFyEwmcidQNiBl1xewdQb8Rq3IV8jK1bAmRXfIWngite9Po6aV25Pk_jH4Q2PkfQMhiywdeCIS3sJ8K15A7F_LRiXUqfcffv291cc056iVcIbyO_CUPeWn-u7PIhLPjENqaPEanwx2A9YRbtXD0P8qDx7OVYCRCOL9Js-s1RufbuUcqbraUntjPtuO0IfWF7XC7f0hSs3Ps6s0xLpvR6Y9OhjeJPUyj7bMNdJS6818", "closes": 0}, {"type": "exam", "group": "BGEC107 / BSIT101 Python, Word, PowerPoint, Excel", "title": "Microsoft Word (36 questions)", "code": "EX1.jVnNciO5Db77KXAbT2171t7K7sFTKZcsezLe-C-WZqZyhNhoNddsskOyLWtLz5UHyJOlAJKtlmdSlRvFJkEQBD58gJY3y9tr2MHdAr45X5_D3FlFfQyAtoZbXIWj-cOXpwWvuVzcLM9Oz-BnuLxZ3p2d_gpz1_VDJA-zvjdaYdTOgrZwOQRtKYSjxZfLZT6BxYO2kXyDiiponO8wRm3XFfS4JggUh74CTw15sopCBR1qAx35NR3d3C-fHmAHjx5V1EqWf4AlPhNs3eAh6o5EZ09YA6FqeRScBWxYw60bAG3YkP9wdHMFO1gFHc9Oz042ztcnZ0fLmzvW8i-nR4-zxQJ28Nvp0WL5dDNfwg5c0xw9XX-9uf7GP-zR0_Vy9vfrNL6b_4Nv12rVQmidj2qIEPCFAiDUTg0d2XgBO5hHb356LINFGTyUwT2beP9ZRHwsu3qvbSw_H8D1ZMuve-jwWU6ztBlP_HCgmHJdx8YxFIOYgqUDQqMNwUbHNu-22BE4D8jiHq8-sd4LXjoLZcRPoG1kRY0L_HtWPj0T9QFiSxBYjgjjU3uDij6OglSLdk1BvlfpI58pusRtT4eqR1xB60wd4A79WttQwYPXZKN4WwVzZ4bOJn-99ITPgZW-sYE8K_lEL5o27OGojbZrvsctbt0Q4fiR3S79eA87YK94HD0RonMmAHoCZ-VSeVvE1Ycfv7oiGz0FCGRIRaoh0uv-6W_L4KkMrsvgdx6wYqADGGpiBU889Hrdxgp-5_EfQ4i62e6Pxgi1A-us-Ia2azYsRwf5AGFQLb_if_7NizYtWVZzYy_G98uXktDbcQATep4MyhNZWA1ZfEy-x_YhQ5HkUqyrU88ioXhcdt8vgWDRus3Pn3VNfH50EIgP8rj22LfQoX8OFYQeFaV3i7gKby5GgX2Bb_VXj7Y-fp88yVMIPHnNQAK1E-t6wshmx643k4P4qR84UACBZbgu-dgOZnU9mbRDtyLPSsjH5Dr8XWyzYp_KXn4Tc6w1-uXgINeU09k65SqzqQQdQItkqiXizsvjs9EWrW7iT-lSO5iZuAeKMnmVzg8Rk3IcriIeozyDGnxw_sCKOgVjh9pCrZuMq7CiuOEnPrggWxchkBIMl7kLucLBFIt01mwZvZPBwtt7bpx_zoucBZWj83tJaIzbhFGvOEkIcNyVUG8Ja_KhAreP-ffQkx-l7WDZkifWzLrpNVNILfIyBpZwDvfsvBzkDBwcNYMbQgXXL2Tz9ENdy2hvSZYuDokQVOucAePWHBq-Q2O2sBYvXLYEjXPpsfhHUj3_8IMZx_lyyUYpaD6nawra5PeMrme3kkzG5v2YpYeyYOVidN0hFDWEcfAEa53yT6N9iGC0JdC2Ziu7Bk4__AraqlawYIzKWqNx6woWPSmN5hw-7fdmXLx0XrTcZdAdY2PJVt147CVgU6x84qycD83GT8iWQW2vWgWcELRd7-MmT5T9HaENHDAPbDK-_PRiIS-jOht407opDvCKBM110VUH6NwL1YAr90I5SvhVJPqMCA5Ar0yFJufx80zOyiGpAwyBaomJlV4Z7eRYTSOm3bKejHdyJ4lKvs2CERBW1Dh-9onC2TO-6Tq2_GJx4jX7bSmKk6raBobbqZAdLPSfVLY3LuXsgzefqFS0YBgQwpSSQ165f5nO1brRVEOIW8PGP5dcEGJKMswtlPAC4XuJGNRJ7AtqIxgbW--GdSvJ9DCBCI-kOhkgusQlSjbdJImceLK1qdYxeRwH0fUL-W1seWKQJBEZBJOeQ19zjniTuOUTO2cGHw6ZN85zGCRpxw7mJdOOM0u5WfqVn-9Wh3g4M_t-awDs-3TZ8aL7PP6DpNgSfBJl4RGFToNy_faieHY-6VErBoJQQjfluCBxOcJsXstufOWGlaETZbR6Bh1ZnZ7FQ8deEVu0wIXB2_SCEKnrDUbKyaInY0C1pJ5TJkvkQeA6xgIOvaeTjPbiSOjl09QPmHyWbM0-e_0q6TWcg3Iv5JnIslT2qxUGrcBTGLof6ddSl5VLSUowbP8ggQQTOTxCxenKDT6REmoaUjGkVDeiyoGS4jocYJk6zCYVCxh-_uyZo_ZPFL0LPakoZ9w4e-iSQlaZqYXD0MDAr7LRxiSL7nlcZqU7eBhiBusrj03ivljDnasLST_YkMlBTQ0OJsrBoyq6dps96C4P8RaNs3SYhET-yqB9HvkktLquyY6mYSEGiwzXHEDVgcic-LCIuvr_VODXtuB83-IbmzIlOxmzk-tTlXp4fX5k4VRmu6dpfQoiKYL-NTD472DJ2UtYYkJ1KZ6WiRJfUqttXX7N99veHCZIGXMeUs6-pOO0jU5gc-ZHCrno0MeZP0gyKXWMgZai6qsOAxrO4muP3b4A6L1TFEIm2q0mj15xbsolUXbWA5jYQ-qSEzeTBTPUJIBWwWOSWMF8qwxV8DnL3FbwREYYWmh1X8EdRq9fK3jceux0XRVQOnydu9uZsKNkC-9JiXNnQJIioS4lamEuyRdOpryGs51djzsqJoOTT38S_HI6JsFMBlau3pZyhuPj7nZ2DmfphJxuPyan3Zeyeytxo4NfVfjMCRq9tlRn1leu-MnziQJ0sh7BOLsGT71Lb5pETUqCL31PXmGgDHFCnT2utBoxvPGuS5GioxkruHs3LsDI7FpS5SYLe3IdWl5AHk3IUZUmj3UFWr9nsaOuH8uZx2cV_PJ-xEC22J4LMCG1LhKnMEIvYDFLQUm2Lsxjgpg3yWIjM86LWU5ZnW-TV2ZSltGaI2pmWfb01IIDZOvv4X_Cx7YpCwgsM-LrdU6Q-zm2WnCD57pUok1AXhDMNRypkWxMW9bGhYB-K3qT70KOmFkugJQWBMGcCDLbL8JRxUFqB1n2ttQQFpVQCJCXpMZa2sxuxCBxIQBfemXSJtnBZ9dRHn7lTJKGVxT02uYfs4N9VemUzHVpqMzqGu5pAws57sf1hSflfB2AmHIJDYPgOEMptLAiQMXMmYmcB09_CK25GMnHyFx28A3ZeOifCxzdZThaelTPTJakVTTl2rlxkRs733Vjpv2iIu9i2ggaW0OTjtDX9Gk-ma1gwcRkIqWcc2Mnab5KPo4Rx_cZk6YU3pmp5AyYHc2T0r0WZzoWIpsIAmew61dFBkJLJE0p3lU4VPpVGFeiNgWoxzq_RFuyQaNfcx9K4CuBfaPJ1G-4sA5w_7DkEjdSX6BtwmY2-k9MTndTHHMzebuFcNfDeBd2NH6aXJmZSHoNZm0mR9TEGVIhPFjP-YT1dxNVftzZLE3Fd1eX73j9uysd1BACB86lQ1-_S8664RjjznJUUikwOl6UhMoTLOxvHrsO_Y8cdi708zGh1CdO97zhiVIbU_LUHcuGOQaqxg8zweOr0tT5nDq45XO50tKVxuyU-EknVjBhCFI3JgZX5Xbn-CRVLkJYL07Mpd967Dxcv3LGeV-JqBIM3APpuvwkc6lNHJduvAZDrnvfNGVnUHvXg8I-O_oMArdBeCaUBDsDg8nRhLKlCOB9fSrqc2U3rVUP6bnwycEYimOBdTm55xWrMMc-jfr_gaBM7ZcbN3aIM4kQ1pCr54uJNfOyCu645JmPjSvGVAaDbWp2FdO9Baii2-cxuQlbVM_w7nZy4rsSW6nfAiv3-l0grp2rYZX_Q4GNlyJXVHXZQduhc94NfO43r2Mk-dtFYa8jmglzKB-FcaJde0mjzirNzqkM93xZXtaJ_1p5IXhxWhXmPXtxOp03-KqckMgk31xYzahq8doRW_atL6bAg7dS2wuDOd9DyWHumti65LAKnnL_bI_62WX_yQ0HtPLYie_tW8p8lI4fjv4L", "closes": 0}, {"type": "exam", "group": "BGEC107 / BSIT101 Python, Word, PowerPoint, Excel", "title": "Microsoft PowerPoint (36 questions)", "code": "EX1.nVlNc9s4Er37V_Rpk6lhvEnV7h6yB5cs24ln4lhjKUnN3kCyKWIEolkAaFlb-vFb3QAoUVYue7H5BaDR_fr1Q2t1v_pyC3t4WMKCtugWpG24mD9-e1ry4-vl_erD-w_wd7i-Xz18eP9PmFPXDwEdzPre6EoFTRa0hevBa4veXyy_Xa_SpLf2WTuyHdpQgMeKv_UFNOQ6FYK26wI6rLUqIDhlvU7vKzJGleRk7ov7r6unR9jDwqkq6ArBY7iEldog7GhwEHSHoGwNDlUNqKqWrzxZUA3buaMBlPVbdJcX9zewh9Lr8OH9h3d9H959uFjdP7Cp_3h_sZgtl7CHf72_WK6e7ucr2AM1zcXT7ff72x98Yy-eblez32_j9cP8D9jDj1ZXLTxr3ILB4GW1sOsRAr4E8MEpvW4DaBsIlDx8R9bsoFcWr2APS6NrhCU5NnUPj0Mw2iJ85wn38ISq1nadb79SQA8LtUYOzennvqWth6CDQS8OERO0BQUGmyBLin2VstFGtupy3Ag6hJriF62ya4QSwxbRwpwMDa6AT07tfKVM9Pe1UdVGrn60OshuxI6gStjDDXq9tunm3np0Id3caYMF3NuGYA8z3gnPE0iWcXEOh2Fw1vNTy2gxlxN_Nxz4irpO2dqDcghkIbQIfwy62sCsqtB7WBGZUjkod1BjowYT2MY59bsCFsoHLGA-hAIWTtvA3uzRFjA35LGAr7gt4PZF84trMnUB90EZXRXwzdbo2O0F3JEMXKpnlOdUwBPy32VQLkDjqINrXGtrOYp7YPj9mSKg6ho6chyF5JLHPiXAuV1kB8zHXdc11uwg3veTLkuy0A0-wJoksB9hD6ufuSS-WgYVBg_xwQzmgw_UwSdHQy8PUsryqrCHbx7ZK-k9x_0JreqwYAsszOp6GiQJZAoSUI_Wg-Ipydaw1bamLVAj1nvVIfQOPdogSc9xmjknIJwZw9DHLfyIg_YwV75SNb5On-uTcf0QPK_Qgefvyp38__c4AT2jM6qP3xysV0EiVCIMPvq4RdMDubWy2iMnFNn1K4uXieFgD1_UjnhtyfU9rLDrjeLkTQ_uiAI6nxJgHLgW13relIeBcQbsYZ-Sksjj1MfZveWgTe3zSMGdgh_kaqBIEVdjFhawaCkQzEw5dGOiFgwIXolJh-msEKbn1NrDZ-piRkR_F_FfWidzUET358hY7ww-o4FeObV2qm89lFhRh9HCRFJ5KwzFDe5KUq5mFnOhGgJXCaiHVGPsmrEjY7VnZM-DM7_O88UyX9zki4cE2ps0A8ISDVYB62y89qCM51wRDI67gw7tcPma3jXvwUe7HJKr0bFZyeXMMU6tJS1qR_3VETu_gumEx084niF8HzKZt0NXWqWN51RRxqTlRs8RI1Tsj0t80aVTbid4ETIoEdwQ6UfBslUOpcKDR_eM7pKhqIxnO1Zu4H-PDFDe47OukXx-ou2poTOxnZdPDt2S2yRMNJprUKDz1YWZL0fTDl2JLrqNoxQI8BndLr6-OsLnd-W0ssGnMlPAf4i6EZwx4Y5AzkBEB39LqZbgOZccEu2yA0kCI5tlD25bMlMaytZ_pm22fYPYy9dNnJaaSGGC6GOjDQY8_lCKcSTRk8IZ4bWHFfP0mxuyb2L4paYdpn0j5gu1yYKcrgnkq1YLnhOU09Z5gbT5WitDayjpZRoQ7eFOxJjUYGYfW18ln56r45EazhX161jYjQgL_xGWZHQtiqHWIv8WugoDF2oHK3zhSy7CIaCz02QjqYKgWF6ykIFyNO0MOiaRZAM9Hm9GcK2sZyKz1U7KQ9A-6ApumwarkCn4hw4tA0iHInK01KVMGRGrURX5qbnaw9fH1dTMJjtCqgJ7Ij7aj_7I98kD-fY751y-uUnUKB4VkfP_OVUFqAn9a9_UdICqjxuWfWac-QnQnrCj5_TseK-jmOeyR9XmZKZIZ6OeG18FAh081BFehwkndmsPsyFQo4V2rwRjYVINkv7xlWOhuocHteHXkm08jNeQm5JeonriBPdxij65bw8P6NYybkvgW9VLIRSFHTUZaFuZgTm8ddpu4pRkRUA0hrZJDnn9X4zj2TBenz98HYo3SwygPNxEWSrBg2t6eZNi8qA26MFyqiXbWQ_4TCijx0U_aVYVeBRJrhNH447DkrxwFN7oRpPpU1idjyzvKsN8dLQg1uOs5w8NDpnBFfSiLxTri6vX6uGc5IiEHl8_sDJ3P5crBxZP4fNFMr-AxrGSjAHgiFQqhu-8aOrEyyMM3nipWxCD2CljUCA3d9SP1LIYIZOhlB_5MUem_JMyQKIk7sxTJOYNqjxvnjufcCwEssmjeYG4uPf4ExtekfxP7L8W7LkNs42S05fUO1E8PGuS-r_zw_k5NuQ8wmiKz0zOU_gDqSbN3TN-e-VCVKashrGSCmnTkYO6MqqnO6fW3EPIankoA_cCJg46nTXqEEGvdj5ETExtlfOw0T74VFSo_ItN4OKT0sLTeGBu-f4g_UCL4TOru9gCWSibUMGm-jj7QQOm2yhCj76_GRMkvipOPjmlQ0nZY4msJUsin7W7Xk6mm6ssgz_niy_54vd88WfC5qMbM-2Ltpupj7i4p_QW-iEITneghloTZJF4UGlc0YzaMVpz5dX5SJS0QwRZ_qqAFc83y_PJnVTB16Sp4mpQEm06BmnmSpadCnrRtTlcfw2dZMUx-cXhB-Tj9PGs5lN15ozcm0iLeRYkqByztnADVNpVBses5jYURzrbPTvqaYGKWuNj0pLKZqyhAH_EWyz48bqciBgBcianOAuT_kSY5GJoo9S8EXyCGiGarEhre9jq0OoR7NPAH0ZJpyhR5Wi3QfWMh_pxJc0-3nDF1t12fau85qinDsoDJUSHNh-BRbhGsZiHFuPI2Hopjsf5c9mbW245K0ezYweMGTvoTtv11bnke5W9J9kaz2nphmEb2zqR1_xHeLQw5ypZiHyEhcNnTYMvYCadx3w_NTzlQYNKqkA86NW6aZAlKh8lU9eNtcgzOi-7iax_0nA4nNDnLY5NHl1qo8MuVtCeo3VD1ZAIdHJiixDnhpTQuqoq7EMkuYhObqZGcJ0vUY3mTlSr6xotn9-UeL1H58kqA9pG6ZDMjZXFw53ml69OxeeK1Jkd3ExaiEXaOlPhvffDaUGSpBEIxw7UtCN7EEAchqujTg28vewpvPxyBIq3ly40_ODQKIcln9PeXva9l09zaX972dv1Lwnk3B3kbZ8MO6uh0FZu14eTWEum8jPl_ZZcfdzMYc4-8cjCUWCnLY6nOHuQzpUnt_mkfwaGfBjXYja1FBsJWHGZxZM-31iOPGfHgczkDHtahjNb3P2TPdPqJvwql7e-yoXp1kY8zI6_SHOP01WDc4yHM9QVuUpUE-Yl0znjSo5cY0-KmsTl6XD-oOxuTEUur9FLX2j7riLmKB_4xwkaXOyLIOgaFeM9rSJx4t8hVGkwz8qAFcWUWkVed735SUJ5xYJG8i7OqIR1dce9Isbyz_t4r9t2ArwZ_6AS9fJvi9tPnN2Lr5-m1blIx-hVPkbPj_rUaTC_SLRBDn7j3pK0HR655P0P", "closes": 0}]}/*/SHELF*/;
+  (function () {
+    var card = $('h-shelfcard'), box = $('h-shelf'), msg = $('h-shelfmsg'), pc = $('h-praccard');
+    function say(t) { msg.hidden = false; msg.className = 'hint bad'; msg.textContent = t; }
+    function render(d) {
+      clear(box); msg.hidden = true; var items = (d && d.items) || [];
+      pc.hidden = !(d && d.practice); card.hidden = !items.length;
+      var lastG = null;
+      items.forEach(function (x) {
+        if (x.group && x.group !== lastG) { lastG = x.group; var gh = h('h3', null, x.group); gh.style.cssText = 'margin:14px 0 2px'; box.appendChild(gh); }
+        var row = h('div'); row.style.cssText = 'display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap';
+        var closed = x.closes && Date.now() > x.closes, note = x.type === 'note', isf = x.type === 'file';
+        var lab = h('div', null, (note ? 'Notes: ' : (isf ? '' : 'Exam: ')) + x.title + (x.closes ? (closed ? '  (closed)' : '  (closes ' + new Date(x.closes).toLocaleString() + ')') : '')); lab.style.cssText = 'flex:1 1 160px;font-weight:600';
+        var go = h('button', 'btn primary', closed ? 'Closed' : (isf ? 'Open' : (note ? 'Read' : 'Start'))); go.disabled = !!closed;
+        go.addEventListener('click', function () {
+          if (x.closes && Date.now() > x.closes) { say('This has closed.'); return; }
+          if (isf) { window.open(x.file, '_blank'); return; }
+          if (note) { $('n-title').textContent = x.title; $('n-body').textContent = x.text || ''; show('s-note'); return; }
+          decodeExam(x.code).then(function (t) { var p = parseExam(t); if (p.errors.length) { say('This exam is damaged.'); return; } msg.hidden = true; useExam(p, t, false); }, function () { say('Could not open this exam.'); });
+        });
+        row.appendChild(lab); row.appendChild(go); box.appendChild(row);
+      });
+    }
+    $('n-back').addEventListener('click', function () { show('s-home'); });
+    var cache = null; try { cache = JSON.parse(sget('er_cache') || 'null'); } catch (e) {}
+    render(cache || SHELF);
+    if (/^https?:/.test(location.protocol) && window.fetch) {
+      fetch('/api/shelf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (d && Array.isArray(d.items)) { sset('er_cache', JSON.stringify(d)); render(d); }
+      }).catch(function () {});
+    }
+  })();
+  (function () { var lc = $('h-libcard'); if (lc && !LIB.length) lc.hidden = true; })();
+
+  
+
+  /* ================= boot ================= */
+  window.ExamRoom = { gradeOf: gradeOf, norm: norm, stem: stem, gradeTyped: gradeTyped, gradeSheet: gradeSheet, parseExam: parseExam, parseGrid: parseGrid, encodeExam: encodeExam, decodeExam: decodeExam,
+    calc: function (gridText, target, formula) { var g = parseGrid(gridText), ctx = makeSheet(g.cells); return fmtVal(ctx.withOverride(target, formula)); } };
+  function loadRaw() {
+    var b = $('exam-b64'), s = b ? b.textContent.trim() : '';
+    if (s && s.indexOf('__EXAM') !== 0) {
+      try { var bin = atob(s), bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder('utf-8').decode(bytes); } catch (e) {}
+    }
+    return '';
+  }
+  var embedded = loadRaw();
+  if (embedded) {
+    EMBEDDED = true;
+    var parsed = parseExam(embedded);
+    if (parsed.errors.length) { var ul = $('err-list'); parsed.errors.forEach(function (e) { ul.appendChild(h('li', null, e)); }); show('s-error'); }
+    else useExam(parsed, embedded, false);
+  } else show('s-home');
+})();
+</script>
+
+</body></html>

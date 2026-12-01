@@ -1,0 +1,183 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>French Reader</title>
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#555;--card:#F3F6FF;--ac:#1D4ED8;--bd:#cbd5e1;--ok:#15803D;--warn:#B45309}
+@media(prefers-color-scheme:dark){:root{--bg:#10131a;--fg:#eef1f7;--mut:#a7b0c0;--card:#1a2030;--ac:#7AA2FF;--bd:#2c3550;--ok:#4ADE80;--warn:#FBBF24}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:Arial,sans-serif;line-height:1.4;padding:0 16px 90px;max-width:760px;margin:auto}
+h1{font-size:20px;margin:16px 0 4px}h2{font-size:16px;margin:0 0 6px;color:var(--ac)}.sub{color:var(--mut);font-size:13px;margin-bottom:10px}
+.bar{position:sticky;top:0;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--bd);z-index:5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0}
+select,input[type=range],textarea,button{font:inherit}
+select,textarea{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:6px}
+textarea{width:100%;min-height:70px}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+button.alt{background:var(--card);color:var(--fg);border:1px solid var(--bd)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:10px 0}
+.item{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--bd);padding:7px 0}
+.item:first-of-type{border-top:0}.fr{font-size:16px;font-weight:bold}.en{color:var(--mut);font-size:13.5px}.hide .en{visibility:hidden}.hide .item:hover .en,.hide .item.show .en{visibility:visible}
+.btns{display:flex;gap:6px;flex:none}.btns button{padding:6px 10px;min-height:36px}
+.w.on{background:#FDE68A;color:#000;border-radius:4px}
+.tip{border-left:4px solid var(--ac);padding:4px 10px;margin:6px 0;font-size:14px}
+#msg{font-size:13px;color:var(--warn);margin:4px 0}.res{font-size:13px;margin-top:4px}
+details summary{cursor:pointer;font-weight:bold;color:var(--ac);padding:6px 0}
+label{font-size:13px;color:var(--mut)}
+</style></head><body>
+<div class="bar">
+<h1>French Reader</h1>
+<div class="row"><label>Voice <select id="voice"></select></label>
+<label>Speed <input id="rate" type="range" min="0.4" max="1.1" step="0.05" value="0.75"> <span id="rv">0.75</span></label></div>
+<div class="row"><button class="alt" id="hideBtn">Hide English (self-test)</button><button class="alt" id="stopBtn">Stop</button></div>
+<div id="msg"></div>
+</div>
+<p class="sub">Tap <b>Listen</b> for normal speed, <b>Slow</b> for slow speed, <b>Word</b> to hear and see it word by word, <b>Say it</b> to check your own pronunciation (needs internet and Chrome). The voice comes from your phone, so quality depends on the French voice installed.</p>
+
+<div class="card"><h2>Type or paste any French</h2>
+<textarea id="free" placeholder="Écris ou colle du français ici…">Bonjour ! Je m'appelle Alce. J'habite à Accra et j'étudie à l'université.</textarea>
+<div class="row"><button onclick="say(free.value)">Listen</button><button class="alt" onclick="say(free.value,true)">Slow</button><button class="alt" onclick="wbw(free.value,this.parentNode.nextElementSibling)">Word by word</button></div><div class="res" id="fw"></div></div>
+
+<details class="card" open><summary>Sound guide (read this first)</summary>
+<div class="tip"><b>Silent endings:</b> the last consonant is usually silent: petit, grand, vous, pas, et.</div>
+<div class="tip"><b>Liaison:</b> a silent final consonant links to a vowel: <i>les amis</i> sounds "lez-ami"; <i>vous avez</i> "vou-z-avay".</div>
+<div class="tip"><b>R:</b> made at the back of the throat, a soft gargle, not rolled.</div>
+<div class="tip"><b>u</b> (tu, rue): say "ee" with your lips rounded as for "oo". <b>ou</b> = "oo" (vous). <b>oi</b> = "wa" (moi).</div>
+<div class="tip"><b>Nasal vowels:</b> an/en (dans), on (bon), in/ain (vin): air goes through the nose, the n is not pronounced.</div>
+<div class="tip"><b>ch</b> = "sh", <b>gn</b> = "ny" (as in onion), <b>qu</b> = "k", <b>h</b> is silent, <b>ç</b> = "s", <b>eau / au</b> = "oh", <b>é</b> = "ay", <b>è / ê</b> = "eh".</div>
+</details>
+<div id="app"></div>
+
+<script>
+var DATA=[
+["Week 2. Introductions",[
+["Bonjour ! Je m'appelle Kofi.","Hello! My name is Kofi."],
+["Comment tu t'appelles ?","What is your name? (informal)"],
+["Comment vous appelez-vous ?","What is your name? (formal)"],
+["J'ai vingt ans.","I am twenty years old."],
+["Je suis ghanéen.","I am Ghanaian (male)."],
+["Je suis ghanéenne.","I am Ghanaian (female)."],
+["Je viens du Ghana.","I come from Ghana."],
+["J'habite à Accra.","I live in Accra."],
+["Tu es étudiant ?","Are you a student?"],
+["Enchanté !","Nice to meet you!"]]],
+["Week 3. Numbers, dates, describing",[
+["zéro, un, deux, trois, quatre, cinq, six, sept, huit, neuf, dix","0 to 10"],
+["onze, douze, treize, quatorze, quinze, seize, dix-sept, dix-huit, dix-neuf, vingt","11 to 20"],
+["vingt et un, vingt-deux, trente, trente et un","21, 22, 30, 31"],
+["janvier, février, mars, avril, mai, juin","January to June"],
+["juillet, août, septembre, octobre, novembre, décembre","July to December"],
+["Je suis né le vingt mai deux mille sept à Kumasi.","I was born on 20 May 2007 in Kumasi."],
+["Je suis célibataire.","I am single."],
+["Mon père, ma mère, mes parents.","My father, my mother, my parents."],
+["Il est grand et sympathique.","He is tall and nice."],
+["Elle est petite et gentille.","She is short and kind."]]],
+["Week 4. Family",[
+["Voici ma famille.","This is my family."],
+["J'ai deux frères et une sœur.","I have two brothers and a sister."],
+["Mon père s'appelle Kwame.","My father's name is Kwame."],
+["Ma mère est commerçante.","My mother is a trader."],
+["Mon oncle habite à Kumasi.","My uncle lives in Kumasi."],
+["Ma grand-mère est âgée.","My grandmother is elderly."]]],
+["Week 5. Time and daily routine",[
+["Quelle heure est-il ?","What time is it?"],
+["Il est huit heures et demie.","It is half past eight."],
+["Il est dix heures et quart.","It is a quarter past ten."],
+["Il est trois heures moins le quart.","It is a quarter to three."],
+["Il est midi. Il est minuit.","It is noon. It is midnight."],
+["Je me réveille à six heures.","I wake up at six."],
+["Je me lève, je me lave et je prends le petit déjeuner.","I get up, wash and have breakfast."],
+["Je vais à l'université.","I go to university."],
+["Je me couche à vingt-deux heures.","I go to bed at 10 p.m."]]],
+["Week 6. Telephone",[
+["Allô ?","Hello? (on the phone)"],
+["Bonjour, je voudrais parler à Madame Mensah, s'il vous plaît.","Hello, I would like to speak to Mrs Mensah, please."],
+["C'est de la part de qui ?","Who is calling?"],
+["C'est Kofi à l'appareil.","This is Kofi speaking."],
+["Ne quittez pas.","Hold the line."],
+["Pouvez-vous répéter, s'il vous plaît ?","Can you repeat, please?"],
+["Je vous rappelle plus tard.","I will call you back later."]]],
+["Lesson 7. Where things are",[
+["Le chat est devant la boîte.","The cat is in front of the box."],
+["Thomas est sous la table.","Thomas is under the table."],
+["La librairie est entre la bibliothèque et la cafétéria.","The bookshop is between the library and the cafeteria."],
+["La banque est à côté du parking.","The bank is next to the car park."],
+["Il vient du stade. Elle est au marché.","He comes from the stadium. She is at the market."],
+["Pierre vit au Ghana. Marie habite en Côte d'Ivoire.","Pierre lives in Ghana. Marie lives in Ivory Coast."],
+["Luc travaille aux États-Unis. Il vient des Philippines.","Luc works in the United States. He comes from the Philippines."],
+["ce garçon, cet hôtel, cette banque, ces étudiants","this boy, this hotel, this bank, these students"],
+["Excusez-moi, où se trouve la poste ?","Excuse me, where is the post office?"],
+["Allez tout droit, puis tournez à gauche.","Go straight ahead, then turn left."],
+["Prenez la deuxième rue à droite.","Take the second street on the right."],
+["Le cinéma est en face de la gare.","The cinema is opposite the station."]]],
+["Lesson 9. Likes and preferences",[
+["J'adore le football.","I love football."],
+["J'aime beaucoup la musique classique.","I like classical music a lot."],
+["J'aime bien le cinéma.","I quite like cinema."],
+["Je n'aime pas du tout le reggae.","I do not like reggae at all."],
+["Je déteste l'impolitesse.","I hate rudeness."],
+["Je préfère le français parce que c'est facile.","I prefer French because it is easy."],
+["Qu'est-ce que tu aimes ? Qu'est-ce que tu préfères ?","What do you like? What do you prefer?"],
+["Je joue au football. Je joue de la guitare.","I play football. I play the guitar."],
+["Je fais du vélo et de la natation.","I cycle and I swim."]]],
+["Partitive articles",[
+["Je mange du riz.","I eat some rice."],
+["Elle boit de l'eau.","She drinks some water."],
+["Nous achetons de la viande.","We buy some meat."],
+["Il mange des pommes.","He eats some apples."],
+["Je ne mange pas de riz.","I do not eat rice."],
+["Elle boit beaucoup de lait.","She drinks a lot of milk."],
+["Un verre d'eau, une tasse de café, un kilo de tomates.","A glass of water, a cup of coffee, a kilo of tomatoes."]]]
+];
+var PASSAGES=[
+["Sur le campus",[
+["Bienvenue au campus !","Welcome to the campus!"],
+["Sur ce campus, la bibliothèque est à gauche de la librairie.","On this campus, the library is to the left of the bookshop."],
+["La cafétéria est à droite de la librairie.","The cafeteria is to the right of the bookshop."],
+["La librairie est entre la bibliothèque et la cafétéria.","The bookshop is between the library and the cafeteria."],
+["Cette banque est à côté du parking.","This bank is next to the car park."],
+["Cet étudiant, c'est Kofi : il est devant Ama. Yaw est derrière Ama.","This student is Kofi: he is in front of Ama. Yaw is behind Ama."],
+["Pour aller à la cafétéria : allez tout droit, puis tournez à droite.","To get to the cafeteria: go straight, then turn right."]]],
+["Au restaurant",[
+["Serveur : Bonjour Monsieur ! Vous désirez quelque chose ?","Waiter: Good morning, sir! Would you like something?"],
+["Client : Bonjour ! Je voudrais du riz et du poulet, s'il vous plaît.","Customer: Good morning! I would like some rice and chicken, please."],
+["Serveur : Très bien. Vous voulez de la salade avec le riz ?","Waiter: Very well. Would you like some salad with the rice?"],
+["Client : Oui, je voudrais aussi de la salade.","Customer: Yes, I would also like some salad."],
+["Serveur : Et comme boisson ?","Waiter: And to drink?"],
+["Client : Je voudrais de l'eau et du jus d'orange.","Customer: I would like some water and orange juice."],
+["Serveur : D'accord. Bon appétit !","Waiter: Alright. Enjoy your meal!"]]]
+];
+var $=function(i){return document.getElementById(i)},voices=[],stopFlag=0;
+var syn=window.speechSynthesis;
+function loadV(){if(!syn)return;voices=syn.getVoices().filter(function(v){return /^fr/i.test(v.lang)});
+ voices.sort(function(a,b){return (/fr[-_]FR/i.test(b.lang)?1:0)-(/fr[-_]FR/i.test(a.lang)?1:0)});
+ $('voice').innerHTML=voices.map(function(v,i){return '<option value="'+i+'">'+v.name+' ('+v.lang+')</option>'}).join('');
+ $('msg').textContent=voices.length?'':'No French voice found. On Android: Settings, then Text-to-speech output, then install French (France). Then reopen this page.'}
+if(!syn){$('msg').textContent='This browser has no speech. Open this file in Chrome.'}else{loadV();syn.onvoiceschanged=loadV}
+$('rate').oninput=function(){$('rv').textContent=this.value};
+function speak(t,slow,done){if(!syn)return;stopFlag=0;syn.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';
+ var v=voices[$('voice').value||0];if(v){u.voice=v;u.lang=v.lang}
+ var r=parseFloat($('rate').value);u.rate=slow?Math.max(0.4,r*0.7):Math.min(1,r+0.15);if(done)u.onend=done;syn.speak(u)}
+window.say=speak;
+function wbw(text,out){if(!syn)return;stopFlag=0;syn.cancel();var parts=text.split(/(\s+)/);var ws=[];
+ out.innerHTML=parts.map(function(p){if(/^\s+$/.test(p)||!p)return p;ws.push(p);return '<span class="w">'+p.replace(/</g,'&lt;')+'</span>'}).join('');
+ var sp=out.querySelectorAll('.w'),i=0;
+ (function next(){if(stopFlag||i>=ws.length){sp.forEach(function(s){s.className='w'});return}
+  sp.forEach(function(s,k){s.className='w'+(k==i?' on':'')});
+  var cw=ws[i].replace(/[«»:;,.!?]/g,'');if(!cw){i++;return next()}var u=new SpeechSynthesisUtterance(cw);var v=voices[$('voice').value||0];u.lang='fr-FR';if(v){u.voice=v;u.lang=v.lang}
+  u.rate=Math.max(0.4,parseFloat($('rate').value)*0.7);u.onend=function(){i++;setTimeout(next,150)};syn.speak(u)})()}
+$('stopBtn').onclick=function(){stopFlag=1;if(syn)syn.cancel()};
+var hid=0;$('hideBtn').onclick=function(){hid=!hid;document.body.classList.toggle('hide',hid);this.textContent=hid?'Show English':'Hide English (self-test)'};
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9' ]/g,' ').replace(/'/g,' ').split(/\s+/).filter(Boolean)}
+function check(target,out){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){out.textContent='Speech check needs Chrome with internet.';return}
+ var r=new SR();r.lang='fr-FR';r.interimResults=false;out.textContent='Listening… speak now.';
+ r.onresult=function(e){var heard=e.results[0][0].transcript,a=norm(target),b=norm(heard),hit=0;
+  a.forEach(function(w){if(b.indexOf(w)>-1)hit++});var p=a.length?Math.round(100*hit/a.length):0;
+  out.innerHTML='Heard: <b>'+heard.replace(/</g,'&lt;')+'</b><br>Match: <b style="color:'+(p>=80?'var(--ok)':'var(--warn)')+'">'+p+'%</b> '+(p>=80?'Très bien !':'Listen again and repeat slowly.')};
+ r.onerror=function(e){out.textContent='Could not listen ('+e.error+'). Check the microphone and internet.'};r.start()}
+function build(){var h='';DATA.forEach(function(sec){h+='<details class="card"><summary>'+sec[0]+'</summary>';
+ sec[1].forEach(function(p,i){h+='<div class="item" onclick="this.classList.toggle(\'show\')"><div><div class="fr">'+p[0]+'</div><div class="en">'+p[1]+'</div><div class="res"></div><div class="wr"></div></div><div class="btns"><button onclick="event.stopPropagation();say(this.closest(\'.item\').querySelector(\'.fr\').textContent)">Listen</button><button class="alt" onclick="event.stopPropagation();say(this.closest(\'.item\').querySelector(\'.fr\').textContent,true)">Slow</button><button class="alt" onclick="event.stopPropagation();var it=this.closest(\'.item\');wbw(it.querySelector(\'.fr\').textContent,it.querySelector(\'.wr\'))">Word</button><button class="alt" onclick="event.stopPropagation();var it=this.closest(\'.item\');check(it.querySelector(\'.fr\').textContent,it.querySelector(\'.res\'))">Say it</button></div></div>'});h+='</details>'});
+ h+='<h2 style="margin-top:18px">Passages: read, then translate</h2><div class="sub">Listen to the whole passage, translate it on paper, then show the English to check. Use Hide English first.</div>';
+ PASSAGES.forEach(function(ps,k){h+='<details class="card"><summary>'+ps[0]+'</summary><div class="row"><button onclick="playAll('+k+')">Listen to all</button><button class="alt" onclick="playAll('+k+',true)">All, slow</button></div>';
+ ps[1].forEach(function(p){h+='<div class="item" onclick="this.classList.toggle(\'show\')"><div><div class="fr">'+p[0]+'</div><div class="en">'+p[1]+'</div></div><div class="btns"><button onclick="event.stopPropagation();say(this.closest(\'.item\').querySelector(\'.fr\').textContent)">Listen</button></div></div>'});h+='</details>'});
+ $('app').innerHTML=h}
+function playAll(k,slow){var s=PASSAGES[k][1],i=0;stopFlag=0;(function n(){if(stopFlag||i>=s.length)return;speak(s[i][0].replace(/^[A-Za-z]+ : /,''),slow,function(){i++;setTimeout(n,350)})})()}
+window.check=check;window.wbw=wbw;window.playAll=playAll;build();
+</script></body></html>
